@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Outil Jarpen</title>
+<style>
+/* ── RESET ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ── VARIABLES ── */
+:root {
+  --green:       #1D9E75;
+  --green-dark:  #0F6E56;
+  --red:         #A32D2D;
+  --radius-sm:   6px;
+  --radius-md:   8px;
+  --radius-lg:   12px;
+  --shadow:      0 2px 8px rgba(0,0,0,0.07);
+  --transition:  0.15s ease;
+  /* couleurs héritées du thème Claude */
+  --bg:          var(--color-background-tertiary,  #F5F5F5);
+  --bg-card:     var(--color-background-primary,   #FFFFFF);
+  --bg-section:  var(--color-background-secondary, #F0F0F0);
+  --border:      var(--color-border-tertiary,      #E0E0E0);
+  --border-md:   var(--color-border-secondary,     #CCCCCC);
+  --text:        var(--color-text-primary,         #111111);
+  --text-2:      var(--color-text-secondary,       #555555);
+  --text-3:      var(--color-text-tertiary,        #999999);
+  --font:        var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+  --mono:        var(--font-mono, "Courier New", monospace);
+}
+
+/* ── BASE ── */
+.app { font-family: var(--font); background: var(--bg); min-height: 600px; line-height: 1.4; color: var(--text); }
+
+/* ── TOPBAR ── */
+.topbar {
+  background: var(--bg-card); border-bottom: 1px solid var(--border);
+  padding: 0.75rem 1.25rem; display: flex; align-items: center; gap: 10px;
+  flex-wrap: wrap; position: sticky; top: 0; z-index: 10; box-shadow: var(--shadow);
+}
+.topbar-title { font-size: 18px; font-weight: 600; color: var(--text); margin-right: 4px; }
+.profile-select {
+  font-size: 13px; padding: 5px 8px; border-radius: var(--radius-md);
+  border: 1px solid var(--border-md); background: var(--bg-section);
+  color: var(--text); min-width: 130px;
+}
+.day-nav { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.day-label { font-size: 13px; font-weight: 600; color: var(--text); min-width: 36px; text-align: center; }
+
+/* ── BUTTONS ── */
+.icon-btn {
+  background: none; border: 1px solid var(--border-md); border-radius: var(--radius-md);
+  width: 28px; height: 28px; cursor: pointer; font-size: 15px; color: var(--text-2);
+  display: flex; align-items: center; justify-content: center; transition: var(--transition);
+}
+.icon-btn:hover { background: var(--bg-section); color: var(--text); }
+.icon-btn:disabled { opacity: 0.3; cursor: default; }
+
+.small-btn {
+  font-size: 12px; padding: 4px 10px; border-radius: var(--radius-md);
+  border: 1px solid var(--border-md); background: none; color: var(--text-2);
+  cursor: pointer; white-space: nowrap; transition: var(--transition);
+}
+.small-btn:hover { background: var(--bg-section); color: var(--text); }
+.small-btn.danger:hover { background: #FCEBEB; color: var(--red); border-color: #F09595; }
+
+.btn-primary {
+  width: 100%; margin-top: 0.875rem; padding: 9px; background: var(--green);
+  color: white; border: none; border-radius: var(--radius-md); font-size: 13px;
+  font-weight: 500; cursor: pointer; transition: var(--transition); box-shadow: var(--shadow);
+}
+.btn-primary:hover { background: var(--green-dark); transform: translateY(-1px); }
+
+.btn-copy {
+  width: 100%; padding: 7px; background: none; border: 1px solid var(--border-md);
+  border-radius: var(--radius-md); font-size: 12px; color: var(--text-2);
+  cursor: pointer; transition: var(--transition);
+}
+.btn-copy:hover { background: var(--bg-section); color: var(--text); }
+
+/* ── NAV ── */
+.nav {
+  background: var(--bg-card); border-bottom: 1px solid var(--border);
+  padding: 0 1.25rem; display: flex; gap: 4px;
+}
+.nav-btn {
+  background: none; border: none; border-bottom: 2px solid transparent;
+  padding: 0.625rem 0.875rem; font-size: 13px; color: var(--text-2);
+  cursor: pointer; transition: var(--transition); white-space: nowrap;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+.nav-btn:hover { color: var(--text); }
+.nav-btn.active { color: var(--text); font-weight: 600; border-bottom-color: var(--green); background: var(--bg-section); }
+.nav-btn.soon { opacity: 0.35; cursor: default; }
+
+/* ── LAYOUT ── */
+.content { padding: 1.25rem; }
+.page { display: none; }
+.page.active { display: block; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+@media (max-width: 580px) { .two-col { grid-template-columns: 1fr; } }
+
+/* ── CARDS ── */
+.card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1rem;
+  box-shadow: var(--shadow); transition: var(--transition);
+}
+.card-title {
+  font-size: 13px; font-weight: 600; color: var(--text);
+  margin-bottom: 0.875rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border);
+}
+
+/* ── SECTION BOX ── */
+.section-box {
+  border: 1px solid var(--border); border-radius: var(--radius-md);
+  padding: 0.875rem; margin-bottom: 0.875rem; background: var(--bg-section);
+}
+.section-box:last-of-type { margin-bottom: 0; }
+.section-box-title {
+  font-size: 11px; font-weight: 600; color: var(--text-3);
+  text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.625rem;
+}
+
+/* ── FORM FIELDS ── */
+.field { margin-bottom: 0.625rem; }
+.field:last-child { margin-bottom: 0; }
+.field label { display: block; font-size: 12px; color: var(--text-2); margin-bottom: 3px; }
+.field input, .field select, .chantier-sel {
+  width: 100%; padding: 5px 9px; font-size: 13px; border-radius: var(--radius-md);
+  border: 1px solid var(--border-md); background: var(--bg-card); color: var(--text);
+  transition: var(--transition);
+}
+.field input:hover, .field select:hover, .chantier-sel:hover { border-color: var(--green); }
+.field input:focus, .field select:focus, .chantier-sel:focus {
+  outline: none; border-color: var(--green); box-shadow: 0 0 0 2px rgba(29,158,117,0.15);
+}
+.inline2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.inline3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+/* ── CHECKBOX ── */
+.checkbox-row {
+  display: flex; align-items: center; gap: 8px; font-size: 13px;
+  color: var(--text); margin-bottom: 0.5rem; cursor: pointer;
+}
+.checkbox-row:last-child { margin-bottom: 0; }
+.checkbox-row input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--green); cursor: pointer; flex-shrink: 0; }
+
+/* ── CHANTIER ROWS ── */
+.chantier-row {
+  display: grid; grid-template-columns: 1fr 110px;
+  gap: 8px; align-items: center; padding: 5px 0;
+  border-bottom: 1px solid var(--border);
+}
+.chantier-row:last-child { border-bottom: none; }
+.chantier-name { font-size: 13px; color: var(--text); }
+.chantier-sel { font-size: 12px; padding: 4px 6px; }
+
+/* ── MAISONS TABLE ── */
+.maisons-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.maisons-table th {
+  font-size: 11px; font-weight: 600; color: var(--text-3);
+  text-align: center; padding: 4px 6px; border-bottom: 1px solid var(--border);
+}
+.maisons-table th:first-child { text-align: left; }
+.maisons-table td { padding: 4px 6px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.maisons-table tr:last-child td { border-bottom: none; }
+.maisons-table tr:hover { background: var(--bg-section); }
+.maisons-table td:first-child { font-size: 12px; color: var(--text-2); }
+.maisons-table td.center { text-align: center; }
+.maisons-table input[type=number] {
+  width: 52px; padding: 3px 6px; font-size: 12px; text-align: center;
+  border-radius: var(--radius-md); border: 1px solid var(--border-md);
+  background: var(--bg-card); color: var(--text);
+}
+.maisons-table input[type=number]:focus { outline: none; border-color: var(--green); }
+.maisons-total { font-size: 12px; color: var(--text-2); margin-top: 6px; text-align: right; }
+.maisons-total span { font-weight: 600; color: var(--text); }
+
+/* ── RESULTS ── */
+.result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 0.875rem; }
+.rblock {
+  background: var(--bg-section); border: 1px solid var(--border);
+  border-radius: var(--radius-md); padding: 0.75rem; transition: var(--transition);
+}
+.rblock.wide { grid-column: span 2; }
+.rlabel { font-size: 11px; color: var(--text-2); margin-bottom: 2px; }
+.rvalue { font-size: 20px; font-weight: 600; color: var(--text); }
+.rvalue.ok     { color: #0F6E56; }
+.rvalue.danger { color: var(--red); }
+.rvalue.big    { font-size: 28px; }
+.status-label { font-size: 10px; margin-top: 2px; }
+.status-label.ok     { color: #0F6E56; }
+.status-label.danger { color: var(--red); }
+
+/* ── TEXT OUTPUT ── */
+.text-out {
+  background: var(--bg-section); border: 1px solid var(--border);
+  border-radius: var(--radius-md); padding: 0.875rem; font-size: 11px;
+  font-family: var(--mono); color: var(--text); white-space: pre-wrap;
+  line-height: 1.6; margin-bottom: 0.625rem;
+}
+
+/* ── MISC ── */
+.gain-info { font-size: 13px; color: var(--green); font-weight: 500; margin-top: 6px; }
+.empty-state { text-align: center; padding: 1.5rem; font-size: 13px; color: var(--text-3); font-style: italic; opacity: 0.8; }
+.no-profile { text-align: center; padding: 3rem 1rem; color: var(--text-2); font-size: 14px; }
+.hidden { display: none !important; }
+
+/* ── MODAL ── */
+.modal-bg {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.35);
+  display: flex; align-items: center; justify-content: center; z-index: 100;
+}
+.modal {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 1.5rem; width: 300px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+  animation: fadeIn 0.15s ease;
+}
+@keyframes fadeIn { from { opacity:0; transform:scale(0.95); } to { opacity:1; transform:scale(1); } }
+.modal h3 { font-size: 15px; font-weight: 600; margin-bottom: 1rem; }
+.modal-btns { display: flex; gap: 8px; margin-top: 1rem; }
+.modal-btns button {
+  flex: 1; padding: 8px; border-radius: var(--radius-md); font-size: 13px;
+  cursor: pointer; border: 1px solid var(--border-md); background: none; color: var(--text);
+  transition: var(--transition);
+}
+.modal-btns .btn-confirm { background: var(--green); color: white; border-color: var(--green); }
+.modal-btns .btn-confirm:hover { background: var(--green-dark); }
+</style>
+
+<div class="app">
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <span class="topbar-title">Outil Jarpen</span>
+  <select class="profile-select" id="profileSelect" onchange="loadProfile()">
+    <option value="">— Choisir une ville —</option>
+  </select>
+  <button class="small-btn" onclick="openModal('create')">+ Nouvelle ville</button>
+  <button class="small-btn danger" id="btnDelete" onclick="deleteProfile()" style="display:none">Supprimer</button>
+  <button class="small-btn" id="btnExport" onclick="exportProfile()" style="display:none">Exporter</button>
+  <button class="small-btn" onclick="openModal('import')">Importer</button>
+  <div class="day-nav" id="dayNav" style="display:none">
+    <button class="icon-btn" id="btnDayPrev" onclick="changeDay(-1)">‹</button>
+    <span class="day-label" id="dayLabel">J1</span>
+    <button class="icon-btn" onclick="changeDay(1)">›</button>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <button class="nav-btn active" onclick="showTab('chantiers',this)">Chantiers</button>
+  <button class="nav-btn" onclick="showTab('prevision',this)">Prévision défense</button>
+  <button class="nav-btn" onclick="showTab('pa',this)">Points d'action</button>
+  <button class="nav-btn" onclick="showTab('amelioration',this)">Amélioration maison</button>
+  <button class="nav-btn soon">Sélection chantiers</button>
+  <button class="nav-btn soon">Bilan</button>
+</nav>
+
+<div class="content">
+  <div id="no-profile-msg" class="no-profile">Crée ou sélectionne une ville pour commencer.</div>
+  <div id="main-content" class="hidden">
+
+    <!-- ═══ ONGLET CHANTIERS ═══ -->
+    <div id="tab-chantiers" class="page active">
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-title">Chantiers défensifs</div>
+            <div id="chantiersList"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Chantiers modificateurs</div>
+            <div id="modifList"></div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">Vote du soir</div>
+            <div class="field">
+              <label>Chantier voté ce soir</label>
+              <select id="voteSoir" onchange="updateVoteDetails()"><option value="">Aucun</option></select>
+            </div>
+            <div id="voteNiveauField" class="field hidden">
+              <label>Niveau cible après vote</label>
+              <select id="voteNiveau" onchange="onVoteNiveauChange()"></select>
+            </div>
+            <div id="voteGainField" class="gain-info hidden"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Récapitulatif</div>
+            <div id="recapChantiers"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ ONGLET PRÉVISION ═══ -->
+    <div id="tab-prevision" class="page">
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-title">Paramètres du jour</div>
+
+            <div class="section-box">
+              <div class="section-box-title">Attaque</div>
+              <div class="inline2">
+                <div class="field"><label>Estimation max zombies</label><input type="number" id="estim" min="0" value="0" oninput="saveDay()"></div>
+                <div class="field"><label>Risque max voulu (%)</label><input type="number" id="risque" min="0" max="100" value="0" oninput="saveDay()"></div>
+              </div>
+              <div class="field"><label>Def min habitations</label><input type="number" id="defHab" min="0" value="0" oninput="saveDay()"></div>
+            </div>
+
+            <div class="section-box">
+              <div class="section-box-title">Défense de la ville</div>
+              <div class="field"><label>Défense chantiers hors muraille</label><input type="number" id="defChantiers" min="0" value="0" oninput="saveDay()"></div>
+              <div class="inline3">
+                <div class="field"><label>ODs en banque</label><input type="number" id="nbOD" min="0" value="0" oninput="saveDay()"></div>
+                <div class="field"><label>ODs prévus</label><input type="number" id="nbODPrevus" min="0" value="0" oninput="saveDay()"></div>
+                <div class="field"><label>Nombre de gardiens</label><input type="number" id="nbGardiens" min="0" value="0" oninput="saveDay()"></div>
+              </div>
+              <div class="field"><label>Défense âmes purifiées</label><input type="number" id="defAmes" min="0" value="0" oninput="saveDay()"></div>
+            </div>
+
+            <div class="section-box">
+              <div class="section-box-title">Maisons</div>
+              <div class="field" style="margin-bottom:0.625rem">
+                <label>Nb renforts installés</label>
+                <input type="number" id="nbRenforts" min="0" value="0" oninput="updateMaisonsTotal();saveDay()">
+              </div>
+              <table class="maisons-table">
+                <thead><tr><th>Niveau</th><th>Citoyens</th><th>Gardiens</th></tr></thead>
+                <tbody id="maisonsTableBody"></tbody>
+              </table>
+              <div class="maisons-total" id="maisonsTotal">Def maisons : <span>0</span> :def:</div>
+            </div>
+
+            <div class="section-box">
+              <div class="section-box-title">Réacteur</div>
+              <div class="inline2">
+                <div class="field"><label>Réacteur présent ?</label>
+                  <select id="reacteurActif" onchange="toggleReacteur();saveDay()">
+                    <option value="0">Non</option><option value="1">Oui</option>
+                  </select>
+                </div>
+                <div class="field hidden" id="reacteurField">
+                  <label>Perte anticipée</label>
+                  <input type="number" id="reacteurPerte" min="100" max="250" value="150" oninput="saveDay()">
+                </div>
+              </div>
+            </div>
+
+            <button class="btn-primary" onclick="calculer()">Calculer</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-title">Résultats</div>
+            <div class="empty-state" id="emptyState">Lance le calcul pour voir les résultats.</div>
+            <div id="resultContent" class="hidden">
+              <div class="result-grid">
+                <div class="rblock">
+                  <div class="rlabel">Def à faire (avec AD)</div>
+                  <div class="rvalue" id="resManque">—</div>
+                  <div class="status-label" id="resManqueLabel"></div>
+                </div>
+                <div class="rblock">
+                  <div class="rlabel">Def à faire (sans AD)</div>
+                  <div class="rvalue" id="resManqueSansAD">—</div>
+                </div>
+              </div>
+              <div class="card-title">Texte à copier</div>
+              <div class="text-out" id="texteOutput"></div>
+              <button class="btn-copy" onclick="copierTexte('texteOutput',this)">Copier le texte</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ ONGLET PA ═══ -->
+    <div id="tab-pa" class="page">
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-title">Paramètres des PA</div>
+
+            <div class="section-box">
+              <div class="section-box-title">Ouvriers</div>
+              <div class="field"><label>Nombre d'ouvriers</label><input type="number" id="pa_nbOuvriers" min="0" value="0" oninput="savePaDay()"></div>
+              <label class="checkbox-row"><input type="checkbox" id="pa_b7" onchange="savePaDay()"> Case B7 cochée (+1 PA/ouvrier)</label>
+              <label class="checkbox-row"><input type="checkbox" id="pa_pdo" onchange="savePaDay()"> PDO max (+1 PA/ouvrier)</label>
+            </div>
+
+            <div class="section-box">
+              <div class="section-box-title">Techniciens</div>
+              <div class="field"><label>Nombre de techniciens</label><input type="number" id="pa_nbTechs" min="0" value="0" oninput="savePaDay()"></div>
+            </div>
+
+            <div class="section-box">
+              <div class="section-box-title">Coins sièstes</div>
+              <div class="inline2">
+                <div class="field"><label>Nombre de CS1</label><input type="number" id="pa_cs1" min="0" value="0" oninput="savePaDay()"></div>
+                <div class="field"><label>Nombre de CS2</label><input type="number" id="pa_cs2" min="0" value="0" oninput="savePaDay()"></div>
+              </div>
+            </div>
+
+            <div class="section-box">
+              <div class="section-box-title">Bonus divers</div>
+              <div class="field"><label>Drogués / alcoolisés prévus</label><input type="number" id="pa_drogues" min="0" value="0" oninput="savePaDay()"></div>
+              <div class="field" style="margin-top:0.5rem">
+                <label>Nb de citoyens en ville</label>
+                <input type="number" id="pa_nbCitoyens" min="0" value="0" oninput="savePaDay()">
+              </div>
+              <label class="checkbox-row" style="margin-top:0.5rem">
+                <input type="checkbox" id="pa_guitare" onchange="savePaDay()">
+                Guitare disponible (+1 PA par citoyen + drogué)
+              </label>
+              <label class="checkbox-row" style="margin-top:0.5rem"><input type="checkbox" id="pa_des" onchange="savePaDay()"> Dés présents</label>
+              <label class="checkbox-row"><input type="checkbox" id="pa_cartes" onchange="savePaDay()"> Cartes présentes</label>
+              <label class="checkbox-row" style="margin-top:0.5rem"><input type="checkbox" id="pa_porte" onchange="savePaDay()"> Porte à ouvrir/fermer (+2 PA)</label>
+            </div>
+
+            <div class="section-box">
+              <div class="section-box-title">Ajustements</div>
+              <div class="field"><label>Rab expéditions (PA)</label><input type="number" id="pa_rab" min="0" value="0" oninput="savePaDay()"></div>
+              <div class="field"><label>% d'erreur pris en compte</label><input type="number" id="pa_erreur" min="0" max="100" value="5" oninput="savePaDay()"></div>
+            </div>
+
+            <button class="btn-primary" onclick="calculerPA()">Calculer les PA</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-title">Résultats PA</div>
+            <div class="empty-state" id="emptyStatePA">Lance le calcul pour voir les résultats.</div>
+            <div id="resultContentPA" class="hidden">
+              <div class="result-grid">
+                <div class="rblock wide">
+                  <div class="rlabel">Total PA disponibles</div>
+                  <div class="rvalue big ok" id="res_paTotal">—</div>
+                </div>
+              </div>
+              <div class="card-title">Texte à copier</div>
+              <div class="text-out" id="texteOutputPA"></div>
+              <button class="btn-copy" onclick="copierTexte('texteOutputPA',this)">Copier le texte</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ ONGLET AMÉLIORATION MAISON ═══ -->
+    <div id="tab-amelioration" class="page">
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-title">Améliorations prévues</div>
+
+            <div class="section-box">
+              <div class="section-box-title">Détail des améliorations</div>
+              <div id="ameliorationsList"></div>
+              <button class="btn-primary" style="margin-top:0.75rem" onclick="ajouterAmelioration()">+ Ajouter une amélioration</button>
+            </div>
+
+            <div class="section-box">
+              <div class="section-box-title">Résumé</div>
+              <div class="field">
+                <label>Défense gagnée nette (après QC)</label>
+                <div id="amelDefNette" style="font-size:22px;font-weight:600;color:var(--green);padding:4px 0;">0 :def:</div>
+              </div>
+            </div>
+
+            <button class="btn-primary" onclick="calculerAmelioration()">Calculer & générer le texte</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-title">Résultats</div>
+            <div class="empty-state" id="emptyStateAmel">Lance le calcul pour voir les résultats.</div>
+            <div id="resultContentAmel" class="hidden">
+              <div class="result-grid">
+                <div class="rblock wide">
+                  <div class="rlabel">Gain défense net</div>
+                  <div class="rvalue big ok" id="res_amelGain">—</div>
+                </div>
+              </div>
+              <div class="card-title">Texte à copier</div>
+              <div class="text-out" id="texteOutputAmel"></div>
+              <button class="btn-copy" onclick="copierTexte('texteOutputAmel',this)">Copier le texte</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<!-- MODALES -->
+<div class="modal-bg hidden" id="modalCreate">
+  <div class="modal">
+    <h3>Nouvelle ville</h3>
+    <div class="field"><label>Nom de la ville</label><input type="text" id="newProfileName" placeholder="Ex: Jarpen"></div>
+    <div class="modal-btns">
+      <button onclick="closeModal('create')">Annuler</button>
+      <button class="btn-confirm" onclick="createProfile()">Créer</button>
+    </div>
+  </div>
+</div>
+<div class="modal-bg hidden" id="modalImport">
+  <div class="modal">
+    <h3>Importer un profil</h3>
+    <div class="field">
+      <label>Coller le JSON exporté</label>
+      <textarea id="importJson" style="width:100%;height:100px;font-size:12px;padding:6px;border-radius:6px;border:1px solid var(--border-md);background:var(--bg-section);color:var(--text);resize:vertical;"></textarea>
+    </div>
+    <div class="modal-btns">
+      <button onclick="closeModal('import')">Annuler</button>
+      <button class="btn-confirm" onclick="importProfile()">Importer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const MAISON_DEF_NIV = [0,1,4,9,16,25,36,49,64];
+
+const CHANTIERS_DEF = [
+  {id:'grandFosse',   name:'Grand Fossé',       vals:[0,10,20,55,85,120,160]},
+  {id:'murailleEvo',  name:'Muraille évolutive', vals:[0,55,85,120,170,235,315]},
+  {id:'tourelles',    name:'Tourelles à eau',    vals:[0,70,126,182,238,322,406]},
+  {id:'lanceGrenade', name:'Lance Grenades',     vals:[0,40,70,115,190,280,380]},
+];
+
+const CHANTIERS_MODIF = [
+  {id:'fdd', name:'Fixation de Défense (FDD)',   levels:['Non construit','Base','Niveau 1','Niveau 2','Niveau 3'], multi:[1,1.5,2,2.5,3]},
+  {id:'ad',  name:'Ajustement Défensif (AD)',    levels:['Non construit','Base','Niveau 1','Niveau 2','Niveau 3'], coef:[0,.10,.11,.12,.13]},
+  {id:'qc',  name:'Quartier Circulaire (QC)',    levels:['Non construit','Construit']},
+  {id:'spa', name:'Source Purificatrice (SPA)',  levels:['Non construit','Base (5/âme)','Niveau 1 (10/âme)','Niveau 2 (20/âme)']},
+];
+
+let data={}, currentProfile=null, currentDay=1;
+
+function load(){try{data=JSON.parse(localStorage.getItem('jarpen_data')||'{}');}catch(e){data={};}}
+function save(){localStorage.setItem('jarpen_data',JSON.stringify(data));}
+function getProfile(id){return data.profiles?.[id];}
+function getDayData(pid,day){return getProfile(pid)?.days?.[day]||{};}
+function setDayData(pid,day,obj){
+  if(!data.profiles[pid].days)data.profiles[pid].days={};
+  data.profiles[pid].days[day]={...getDayData(pid,day),...obj};save();
+}
+function inheritDay(pid,day){
+  if(day<=1)return;
+  const prev=getDayData(pid,day-1),curr=getDayData(pid,day);
+  if(Object.keys(curr).length===0&&Object.keys(prev).length>0){
+    const inh={};if(prev.chantiers)inh.chantiers=JSON.parse(JSON.stringify(prev.chantiers));
+    setDayData(pid,day,inh);
+  }
+}
+
+function refreshProfileSelect(){
+  const sel=document.getElementById('profileSelect');
+  sel.innerHTML='<option value="">— Choisir une ville —</option>';
+  Object.entries(data.profiles||{}).forEach(([id,p])=>{
+    const o=document.createElement('option');o.value=id;o.textContent=p.name;
+    if(id===currentProfile)o.selected=true;sel.appendChild(o);
+  });
+}
+
+function loadProfile(){
+  currentProfile=document.getElementById('profileSelect').value||null;
+  currentDay=currentProfile?(getProfile(currentProfile).lastDay||1):1;
+  const has=!!currentProfile;
+  document.getElementById('dayNav').style.display=has?'flex':'none';
+  document.getElementById('btnDelete').style.display=has?'':'none';
+  document.getElementById('btnExport').style.display=has?'':'none';
+  document.getElementById('no-profile-msg').style.display=has?'none':'';
+  document.getElementById('main-content').classList.toggle('hidden',!has);
+  if(has){inheritDay(currentProfile,currentDay);renderAll();}
+}
+
+function changeDay(d){
+  const nd=currentDay+d;if(nd<1)return;
+  currentDay=nd;getProfile(currentProfile).lastDay=currentDay;save();
+  inheritDay(currentProfile,currentDay);renderAll();
+}
+
+/* ── MAISONS ── */
+function buildMaisonsTable(){
+  const tbody=document.getElementById('maisonsTableBody');tbody.innerHTML='';
+  for(let niv=0;niv<=8;niv++){
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>Niv ${niv}</td>`
+      +`<td class="center"><input type="number" min="0" value="0" id="maison_c_${niv}" oninput="updateMaisonsTotal();saveDay()"></td>`
+      +`<td class="center"><input type="number" min="0" value="0" id="maison_g_${niv}" oninput="updateMaisonsTotal();saveDay()"></td>`;
+    tbody.appendChild(tr);
+  }
+}
+function getMaisonsData(){
+  const mc={},mg={};
+  for(let i=0;i<=8;i++){
+    mc[i]=parseInt(document.getElementById('maison_c_'+i)?.value)||0;
+    mg[i]=parseInt(document.getElementById('maison_g_'+i)?.value)||0;
+  }
+  return{mc,mg};
+}
+function getQCLevel(){
+  const dd=getDayData(currentProfile,currentDay);
+  return (dd.chantiers?.qc??0);
+}
+function calcDefMaisons(mc,mg,nbRenforts,qcLvl){
+  let tot=0;
+  for(let i=0;i<=8;i++){
+    tot+=(mc[i]||0)*(2+MAISON_DEF_NIV[i])+(mg[i]||0)*(3+MAISON_DEF_NIV[i]);
+  }
+  tot+=(nbRenforts||0);
+  return Math.round(tot*(qcLvl===1?0.8:0.4));
+}
+function updateMaisonsTotal(){
+  const{mc,mg}=getMaisonsData();
+  const nr=parseInt(document.getElementById('nbRenforts')?.value)||0;
+  const qcLvl=getQCLevel();
+  const span=document.querySelector('#maisonsTotal span');
+  if(span)span.textContent=calcDefMaisons(mc,mg,nr,qcLvl);
+}
+function loadMaisonsFields(maisons){
+  for(let i=0;i<=8;i++){
+    const ec=document.getElementById('maison_c_'+i),eg=document.getElementById('maison_g_'+i);
+    if(ec)ec.value=maisons?.c?.[i]||0;
+    if(eg)eg.value=maisons?.g?.[i]||0;
+  }
+  updateMaisonsTotal();
+}
+
+/* ── RENDER ALL — défini plus bas avec loadAmelFields ── */
+
+/* ── CHANTIERS ── */
+function renderChantiers(){
+  const dd=getDayData(currentProfile,currentDay),ch=dd.chantiers||{};
+
+  const defList=document.getElementById('chantiersList');defList.innerHTML='';
+  CHANTIERS_DEF.forEach(c=>{
+    const lvl=ch[c.id]??0;
+    const row=document.createElement('div');row.className='chantier-row';
+    const opts=c.vals.map((_,i)=>`<option value="${i}" ${i===lvl?'selected':''}>${i===0?'Non construit':'Niveau '+i}</option>`).join('');
+    row.innerHTML=`<div class="chantier-name">${c.name}</div>`
+      +`<select class="chantier-sel" onchange="updateChantier('${c.id}',this.value)">${opts}</select>`;
+    defList.appendChild(row);
+  });
+
+  const modList=document.getElementById('modifList');modList.innerHTML='';
+  CHANTIERS_MODIF.forEach(c=>{
+    const lvl=ch[c.id]??0;
+    const row=document.createElement('div');row.className='chantier-row';
+    const opts=c.levels.map((l,i)=>`<option value="${i}" ${i===lvl?'selected':''}>${l}</option>`).join('');
+    row.innerHTML=`<div class="chantier-name">${c.name}</div>`
+      +`<select class="chantier-sel" onchange="updateChantier('${c.id}',this.value)">${opts}</select>`;
+    modList.appendChild(row);
+  });
+
+  updateVoteSelect();renderRecap();
+  // Mettre à jour le total maisons si QC a changé
+  updateMaisonsTotal();
+}
+
+function updateChantier(id,val){
+  const dd=getDayData(currentProfile,currentDay),ch=dd.chantiers||{};
+  ch[id]=parseInt(val);setDayData(currentProfile,currentDay,{chantiers:ch});renderChantiers();
+}
+
+function updateVoteSelect(){
+  const dd=getDayData(currentProfile,currentDay),ch=dd.chantiers||{};
+  const sel=document.getElementById('voteSoir'),prev=dd.voteSoir||'';
+  sel.innerHTML='<option value="">Aucun</option>';
+  CHANTIERS_DEF.forEach(c=>{
+    const lvl=ch[c.id]??0;
+    if(lvl>=1&&lvl<c.vals.length-1){
+      const o=document.createElement('option');o.value=c.id;o.textContent=c.name;
+      if(prev===c.id)o.selected=true;sel.appendChild(o);
+    }
+  });
+  ['fdd','ad'].forEach(id=>{
+    const c=CHANTIERS_MODIF.find(x=>x.id===id),lvl=ch[id]??0;
+    if(lvl>=1&&lvl<c.levels.length-1){
+      const o=document.createElement('option');o.value=id;o.textContent=c.name;
+      if(prev===id)o.selected=true;sel.appendChild(o);
+    }
+  });
+  updateVoteDetails();
+}
+
+function updateVoteDetails(){
+  const dd=getDayData(currentProfile,currentDay),ch=dd.chantiers||{};
+  const vote=document.getElementById('voteSoir').value;
+  const nivField=document.getElementById('voteNiveauField'),gainField=document.getElementById('voteGainField'),nivSel=document.getElementById('voteNiveau');
+  if(!vote){
+    nivField.classList.add('hidden');gainField.classList.add('hidden');
+    setDayData(currentProfile,currentDay,{voteSoir:'',voteNiveau:null});renderRecap();return;
+  }
+  setDayData(currentProfile,currentDay,{voteSoir:vote});
+  const defC=CHANTIERS_DEF.find(c=>c.id===vote),modC=CHANTIERS_MODIF.find(c=>c.id===vote);
+  if(defC){
+    const curLvl=ch[vote]??0,maxLvl=defC.vals.length-1,prevNiv=dd.voteNiveau||(curLvl+1);
+    nivSel.innerHTML='';
+    for(let i=curLvl+1;i<=maxLvl;i++){
+      const o=document.createElement('option');o.value=i;
+      o.textContent='Niveau '+i+' ('+defC.vals[i]+' def)';
+      if(i===prevNiv)o.selected=true;nivSel.appendChild(o);
+    }
+    nivField.classList.remove('hidden');
+    const tgt=parseInt(nivSel.value);
+    gainField.classList.remove('hidden');gainField.textContent='+'+(defC.vals[tgt]-defC.vals[curLvl])+' def gagnés';
+    setDayData(currentProfile,currentDay,{voteNiveau:tgt});
+  } else if(modC){
+    const curLvl=ch[vote]??0,newLvl=Math.min(curLvl+1,modC.levels.length-1);
+    nivField.classList.add('hidden');
+    let gainTxt='';
+    if(vote==='fdd')gainTxt=modC.multi[curLvl]+'× → '+modC.multi[newLvl]+'×';
+    else if(vote==='ad')gainTxt='+'+Math.round(modC.coef[curLvl]*100)+'% → +'+Math.round(modC.coef[newLvl]*100)+'%';
+    gainField.classList.remove('hidden');gainField.textContent=gainTxt;
+    setDayData(currentProfile,currentDay,{voteNiveau:newLvl});
+  }
+  renderRecap();
+}
+
+function onVoteNiveauChange(){
+  const dd=getDayData(currentProfile,currentDay),ch=dd.chantiers||{};
+  const vote=document.getElementById('voteSoir').value,tgt=parseInt(document.getElementById('voteNiveau').value);
+  const defC=CHANTIERS_DEF.find(c=>c.id===vote);
+  if(defC){const curLvl=ch[vote]??0;document.getElementById('voteGainField').textContent='+'+(defC.vals[tgt]-defC.vals[curLvl])+' def gagnés';}
+  setDayData(currentProfile,currentDay,{voteNiveau:tgt});renderRecap();
+}
+
+function renderRecap(){
+  const dd=getDayData(currentProfile,currentDay),ch=dd.chantiers||{};
+  let html='',total=0;
+  CHANTIERS_DEF.forEach(c=>{
+    const lvl=ch[c.id]??0;
+    if(lvl>0){html+=`<div class="chantier-row"><div class="chantier-name">${c.name} — Niv ${lvl}</div><div style="font-size:12px;color:var(--text-2);text-align:right">${c.vals[lvl]} def</div></div>`;total+=c.vals[lvl];}
+  });
+  const fddLvl=ch['fdd']??0,adLvl=ch['ad']??0,qcLvl=ch['qc']??0;
+  html+=`<div class="chantier-row"><div class="chantier-name">FDD</div><div style="font-size:12px;color:var(--text-2);text-align:right">${fddLvl>0?'×'+[1,1.5,2,2.5,3][fddLvl]:'non construit'}</div></div>`;
+  html+=`<div class="chantier-row"><div class="chantier-name">AD</div><div style="font-size:12px;color:var(--text-2);text-align:right">${adLvl>0?'+'+Math.round([0,.10,.11,.12,.13][adLvl]*100)+'%':'non construit'}</div></div>`;
+  html+=`<div class="chantier-row"><div class="chantier-name">QC</div><div style="font-size:12px;color:var(--text-2);text-align:right">${qcLvl===1?'×0,8 maisons':'×0,4 maisons'}</div></div>`;
+  const vote=dd.voteSoir,defC=CHANTIERS_DEF.find(c=>c.id===vote);
+  if(defC&&dd.voteNiveau){
+    const gain=defC.vals[dd.voteNiveau]-defC.vals[ch[vote]??0];
+    html+=`<div class="chantier-row" style="color:var(--green)"><div class="chantier-name">Vote: ${defC.name}</div><div style="font-size:12px;text-align:right">+${gain} def</div></div>`;
+    total+=gain;
+  }
+  html+=`<div class="chantier-row" style="font-weight:600;border-top:1px solid var(--border);padding-top:6px;margin-top:4px"><div class="chantier-name">Total chantiers</div><div style="font-size:12px;color:var(--text-2);text-align:right">${total} def</div></div>`;
+  document.getElementById('recapChantiers').innerHTML=html||'<div class="empty-state">Aucun chantier construit.</div>';
+}
+
+/* ── PRÉVISION ── */
+function loadPrevisionFields(){
+  const dd=getDayData(currentProfile,currentDay),p=dd.prevision||{};
+  ['estim','risque','defHab','defChantiers','nbOD','nbODPrevus','nbGardiens','defAmes','nbRenforts'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el)el.value=p[id]!==undefined?p[id]:0; // risque par défaut 0
+  });
+  if(p.reacteurActif!==undefined){
+    document.getElementById('reacteurActif').value=p.reacteurActif;
+    document.getElementById('reacteurField').classList.toggle('hidden',String(p.reacteurActif)==='0');
+  }
+  if(p.reacteurPerte!==undefined)document.getElementById('reacteurPerte').value=p.reacteurPerte;
+  loadMaisonsFields(p.maisons);
+  document.getElementById('emptyState').style.display='';
+  document.getElementById('resultContent').classList.add('hidden');
+}
+
+function toggleReacteur(){
+  document.getElementById('reacteurField').classList.toggle('hidden',document.getElementById('reacteurActif').value==='0');
+}
+
+function saveDay(){
+  if(!currentProfile)return;
+  const p={};
+  ['estim','risque','defHab','defChantiers','nbOD','nbODPrevus','nbGardiens','defAmes','nbRenforts'].forEach(id=>{
+    const el=document.getElementById(id);if(el)p[id]=parseFloat(el.value)||0;
+  });
+  p.reacteurActif=document.getElementById('reacteurActif').value;
+  p.reacteurPerte=parseFloat(document.getElementById('reacteurPerte').value)||0;
+  const mc={},mg={};
+  for(let i=0;i<=8;i++){
+    mc[i]=parseInt(document.getElementById('maison_c_'+i)?.value)||0;
+    mg[i]=parseInt(document.getElementById('maison_g_'+i)?.value)||0;
+  }
+  p.maisons={c:mc,g:mg};
+  setDayData(currentProfile,currentDay,{prevision:p});
+}
+
+function calculer(){
+  const dd=getDayData(currentProfile,currentDay),ch=dd.chantiers||{};
+  const fddMultiMap=[1,1.5,2,2.5,3],adCoefMap=[0,.10,.11,.12,.13];
+  const adLabelMap=['—','Base','Niveau 1','Niveau 2','Niveau 3'];
+  const fddLabelMap=['—','Base','Niveau 1','Niveau 2','Niveau 3'];
+  const fddMLbl=['×1','×1,5','×2','×2,5','×3'];
+
+  const estim=parseFloat(document.getElementById('estim').value)||0;
+  const risque=(parseFloat(document.getElementById('risque').value)||0)/100;
+  const defHab=parseFloat(document.getElementById('defHab').value)||0;
+  const defChantiersI=parseFloat(document.getElementById('defChantiers').value)||0;
+  const nbOD=parseFloat(document.getElementById('nbOD').value)||0;
+  const nbODPrevus=parseFloat(document.getElementById('nbODPrevus').value)||0;
+  const nbODTotal=nbOD+nbODPrevus;
+  const nbGardiens=parseFloat(document.getElementById('nbGardiens').value)||0;
+  const defAmes=parseFloat(document.getElementById('defAmes').value)||0;
+  const nbRenforts=parseFloat(document.getElementById('nbRenforts').value)||0;
+  const reacteurActif=parseInt(document.getElementById('reacteurActif').value);
+  const reacteurPerte=parseFloat(document.getElementById('reacteurPerte').value)||0;
+
+  const qcLvl=ch['qc']??0;
+  const{mc,mg}=getMaisonsData();
+  const defMaisons=calcDefMaisons(mc,mg,nbRenforts,qcLvl);
+
+  let fddLvl=ch['fdd']??0,adLvl=ch['ad']??0;
+  const vote=dd.voteSoir||'';
+  if(vote==='fdd'&&fddLvl>=1&&fddLvl<4)fddLvl++;
+  if(vote==='ad'&&adLvl>=1&&adLvl<4)adLvl++;
+
+  const multi=fddMultiMap[fddLvl],coefAD=adCoefMap[adLvl];
+  const attaque=Math.round(estim*(1-risque)-defHab);
+  const defChantiers=defChantiersI+10;
+  const defOD=Math.round(nbODTotal*multi),defGardiens=Math.round(nbGardiens*5);
+  const reactPerte=reacteurActif===1?reacteurPerte:0;
+
+  let gainVote=0;
+  const defC=CHANTIERS_DEF.find(c=>c.id===vote);
+  if(defC&&dd.voteNiveau)gainVote=defC.vals[dd.voteNiveau]-(defC.vals[ch[vote]??0]);
+
+  const defTotale=Math.round(defChantiers+defOD+defGardiens+defMaisons+defAmes-reactPerte+gainVote);
+  const defAvecAD=Math.round(defTotale*(1+coefAD));
+  const manque=Math.round(defAvecAD-attaque);
+  const manqueAbs=Math.abs(manque);
+  const excedent=manque>=0;
+  // Def sans AD : manqueAbs / (1 + coefAD)
+  const manqueSansAD=coefAD>0?Math.round(manqueAbs/(1+coefAD)):manqueAbs;
+
+  const el=document.getElementById('resManque');
+  el.textContent=manqueAbs+' :def:';el.className='rvalue '+(excedent?'ok':'danger');
+  const lbl=document.getElementById('resManqueLabel');
+  lbl.textContent=excedent?'Excédent de défense':'Déficit — défense insuffisante';
+  lbl.className='status-label '+(excedent?'ok':'danger');
+  document.getElementById('resManqueSansAD').textContent=manqueSansAD+' :def:';
+
+  let voteLine='Non';
+  if(vote==='ad')voteLine=`Oui — AD ${adLabelMap[adLvl]} (+${Math.round(adCoefMap[adLvl]*100)}%)`;
+  else if(vote==='fdd')voteLine=`Oui — FDD ${fddLabelMap[fddLvl]} (${fddMLbl[fddLvl]})`;
+  else if(defC&&gainVote>0)voteLine=`Oui — ${defC.name} Niv ${dd.voteNiveau} (+${gainVote} def)`;
+
+  const texte=`[rp=Attaque :zombie:]
+Estimation 100% : ${estim} :zombie:
+Retranchement accepté : ${Math.round(risque*100)} %
+
+:def: Minimale des habitations : ${defHab} :def:
+
+:zhead: Attaque à encaisser avec débordement compris : ${attaque} :zombie:
+[/rp]
+[rp=Ville :build:]
+Chantiers + Muraille : ${defChantiers} :def:
+Vote défensif prévu ? ${voteLine}
+ODs : ${nbOD} en banque + ${nbODPrevus} prévus = ${nbODTotal} :item_trestle: × ${multi} = ${defOD} :def:
+Gardiens : ${nbGardiens} :proguard: × 5 = ${defGardiens} :def:
+Maisons : ${defMaisons} :def:
+Âmes purifiées : ${defAmes} :def:
+
+Défense à faire avec AD : ${manqueAbs} :def:
+[/rp]`;
+
+  document.getElementById('texteOutput').textContent=texte;
+  document.getElementById('emptyState').style.display='none';
+  document.getElementById('resultContent').classList.remove('hidden');
+  setDayData(currentProfile,currentDay,{resultats:{attaque,defMaisons,defTotale,manque}});
+}
+
+/* ── PA ── */
+function loadPaFields(){
+  const dd=getDayData(currentProfile,currentDay),p=dd.pa||{};
+  ['pa_nbOuvriers','pa_nbTechs','pa_cs1','pa_cs2','pa_drogues','pa_nbCitoyens','pa_rab'].forEach(id=>{
+    const el=document.getElementById(id);if(el)el.value=p[id.replace('pa_','')]||0;
+  });
+  document.getElementById('pa_erreur').value=p.erreur!==undefined?p.erreur:5;
+  ['b7','pdo','guitare','des','cartes','porte'].forEach(id=>{
+    const el=document.getElementById('pa_'+id);if(el)el.checked=!!p[id];
+  });
+  document.getElementById('emptyStatePA').style.display='';
+  document.getElementById('resultContentPA').classList.add('hidden');
+}
+
+function savePaDay(){
+  if(!currentProfile)return;
+  const p={};
+  ['nbOuvriers','nbTechs','cs1','cs2','drogues','nbCitoyens','rab'].forEach(id=>{
+    const el=document.getElementById('pa_'+id);if(el)p[id]=parseFloat(el.value)||0;
+  });
+  p.erreur=parseFloat(document.getElementById('pa_erreur').value)||0;
+  ['b7','pdo','guitare','des','cartes','porte'].forEach(id=>{p[id]=document.getElementById('pa_'+id)?.checked||false;});
+  setDayData(currentProfile,currentDay,{pa:p});
+}
+
+function calculerPA(){
+  const nbOuvriers=parseFloat(document.getElementById('pa_nbOuvriers').value)||0;
+  const b7=document.getElementById('pa_b7').checked;
+  const pdo=document.getElementById('pa_pdo').checked;
+  const nbTechs=parseFloat(document.getElementById('pa_nbTechs').value)||0;
+  const cs1=parseFloat(document.getElementById('pa_cs1').value)||0;
+  const cs2=parseFloat(document.getElementById('pa_cs2').value)||0;
+  const drogues=parseFloat(document.getElementById('pa_drogues').value)||0;
+  const guitare=document.getElementById('pa_guitare').checked;
+  const nbCitoyens=parseFloat(document.getElementById('pa_nbCitoyens').value)||0;
+  const des=document.getElementById('pa_des').checked;
+  const cartes=document.getElementById('pa_cartes').checked;
+  const porte=document.getElementById('pa_porte').checked;
+  const rab=parseFloat(document.getElementById('pa_rab').value)||0;
+  const erreurPct=(parseFloat(document.getElementById('pa_erreur').value)||0)/100;
+
+  const paParOuvrier=16+(b7?1:0)+(pdo?1:0);
+  const paOuvriers=nbOuvriers*paParOuvrier;
+  const paTechs=nbTechs*6;
+  const paCS=Math.round((cs1*0.66+cs2*1.32)*100)/100;
+  // Guitare : +1 PA par citoyen en ville + par drogué/alcoolisé
+  const paGuitare=guitare?(nbCitoyens+drogues):0;
+
+  // Dés : 1 chance sur 6 de donner +1 PA par citoyen
+  const paDes=des?Math.round((nbCitoyens/6)*100)/100:0;
+
+  // Cartes : 4 chances sur 52 de donner +1 PA par citoyen
+  const paCartes=cartes?Math.round((nbCitoyens*(4/52))*100)/100:0;
+
+  const paPorte=porte?2:0;
+  const paDivers=drogues+paGuitare+paDes+paCartes+paPorte;
+  const somme=paOuvriers+paTechs+paCS+paDivers+rab;
+  const total=Math.floor(somme*(1-erreurPct));
+
+  document.getElementById('res_paTotal').textContent=total+' :pa:';
+
+  const texte=`[rp=Décompte des :pa:]
+${nbOuvriers} Ouvriers pour ${paOuvriers} :pa:
+${nbTechs} Techs pour ${paTechs} :pa:
+${paCS} :pa: des coins sièstes (${cs1} CS1 et ${cs2} CS2)
+${paGuitare} :pa: de la guitare (${guitare?(nbCitoyens+' citoyens + '+drogues+' drogués/alcoolisés'):'non disponible'})
+Dés pour ${paDes} :pa:
+Cartes pour ${paCartes} :pa:
+Portes pour ${paPorte} :pa:
+Rab expéditions : ${rab} :pa:
+Pourcentage d'erreur pris en compte : ${Math.round(erreurPct*100)} %
+Total des :pa: : ${total} :pa:
+[/rp]`;
+
+  document.getElementById('texteOutputPA').textContent=texte;
+  document.getElementById('emptyStatePA').style.display='none';
+  document.getElementById('resultContentPA').classList.remove('hidden');
+  setDayData(currentProfile,currentDay,{paResultats:{total}});
+}
+
+/* ── UTILS ── */
+function copierTexte(id,btn){
+  navigator.clipboard.writeText(document.getElementById(id).textContent).then(()=>{
+    btn.textContent='Copié !';setTimeout(()=>btn.textContent='Copier le texte',2000);
+  });
+}
+function showTab(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  if(btn&&!btn.classList.contains('soon'))btn.classList.add('active');
+}
+function openModal(id){document.getElementById('modal'+id[0].toUpperCase()+id.slice(1)).classList.remove('hidden');}
+function closeModal(id){document.getElementById('modal'+id[0].toUpperCase()+id.slice(1)).classList.add('hidden');}
+function createProfile(){
+  const name=document.getElementById('newProfileName').value.trim();if(!name)return;
+  if(!data.profiles)data.profiles={};
+  const id='p_'+Date.now();data.profiles[id]={name,days:{},lastDay:1};save();refreshProfileSelect();
+  document.getElementById('profileSelect').value=id;document.getElementById('newProfileName').value='';
+  closeModal('create');loadProfile();
+}
+function deleteProfile(){
+  if(!currentProfile||!confirm('Supprimer cette ville ?'))return;
+  delete data.profiles[currentProfile];save();currentProfile=null;refreshProfileSelect();loadProfile();
+}
+function exportProfile(){
+  if(!currentProfile)return;
+  const p=getProfile(currentProfile);
+  const blob=new Blob([JSON.stringify({profile:p},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=(p.name||'ville')+'_jarpen.json';a.click();
+}
+function importProfile(){
+  try{
+    const json=JSON.parse(document.getElementById('importJson').value);
+    if(!json.profile||!json.profile.name)throw new Error();
+    if(!data.profiles)data.profiles={};
+    const id='p_'+Date.now();data.profiles[id]=json.profile;save();refreshProfileSelect();
+    document.getElementById('profileSelect').value=id;document.getElementById('importJson').value='';
+    closeModal('import');loadProfile();
+  }catch(e){alert('JSON invalide.');}
+}
+
+/* ── AMÉLIORATION MAISON ── */
+// Niveaux de def brute par niveau de maison (sans base)
+// La def brute d'une maison = base (2 ou 3) + MAISON_DEF_NIV[niveau]
+// Le gain d'une amélioration niv N→N+1 = MAISON_DEF_NIV[N+1] - MAISON_DEF_NIV[N]
+const AMEL_GAIN_NIV = [1,3,5,7,9,11,13,15]; // gain brut par niveau (diff entre niveaux successifs)
+
+let ameliorations = [];
+
+function renderAll(){
+  document.getElementById('dayLabel').textContent='J'+currentDay;
+  document.getElementById('btnDayPrev').disabled=currentDay<=1;
+  buildMaisonsTable();renderChantiers();loadPrevisionFields();loadPaFields();loadAmelFields();
+}
+
+function loadAmelFields(){
+  const dd=getDayData(currentProfile,currentDay);
+  ameliorations=dd.ameliorations?JSON.parse(JSON.stringify(dd.ameliorations)):[];
+  renderAmeliorations();
+  document.getElementById('emptyStateAmel').style.display='';
+  document.getElementById('resultContentAmel').classList.add('hidden');
+}
+
+function ajouterAmelioration(){
+  ameliorations.push({niveauActuel:1, quantite:1});
+  saveAmelDay();
+  renderAmeliorations();
+}
+
+function supprimerAmelioration(i){
+  ameliorations.splice(i,1);
+  saveAmelDay();
+  renderAmeliorations();
+}
+
+function updateAmel(i, field, value){
+  ameliorations[i][field] = parseInt(value);
+  if(ameliorations[i].niveauActuel < 1) ameliorations[i].niveauActuel = 1;
+  if(ameliorations[i].niveauActuel > 7) ameliorations[i].niveauActuel = 7;
+  if(ameliorations[i].quantite < 1) ameliorations[i].quantite = 1;
+  saveAmelDay();
+  renderAmeliorations();
+}
+
+function renderAmeliorations(){
+  const container=document.getElementById('ameliorationsList');
+  if(ameliorations.length===0){
+    container.innerHTML='<div style="font-size:12px;color:var(--text-3);font-style:italic;text-align:center;padding:0.5rem">Aucune amélioration ajoutée.</div>';
+    updateAmelSummary();
+    return;
+  }
+  container.innerHTML=ameliorations.map((a,i)=>{
+    const optsActuel=Array.from({length:7},(_,n)=>{const niv=n+1;return`<option value="${niv}" ${niv===a.niveauActuel?'selected':''}>Niv ${niv} → Niv ${niv+1}</option>`;}).join('');
+    return `<div style="display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);">
+      <select class="chantier-sel" onchange="updateAmel(${i},'niveauActuel',this.value)">${optsActuel}</select>
+      <div style="display:flex;align-items:center;gap:4px;">
+        <span style="font-size:12px;color:var(--text-2);">×</span>
+        <input type="number" min="1" value="${a.quantite}" onchange="updateAmel(${i},'quantite',this.value)"
+          style="width:52px;padding:4px 6px;font-size:12px;border-radius:var(--radius-md);border:1px solid var(--border-md);background:var(--bg-card);color:var(--text);text-align:center;">
+      </div>
+      <button onclick="supprimerAmelioration(${i})" style="background:none;border:1px solid var(--border-md);border-radius:var(--radius-md);padding:2px 8px;cursor:pointer;color:var(--red);font-size:12px;">✕</button>
+    </div>`;
+  }).join('');
+  updateAmelSummary();
+}
+
+function calcGainAmel(a){
+  return AMEL_GAIN_NIV[a.niveauActuel - 1] * (a.quantite || 1);
+}
+
+function updateAmelSummary(){
+  const qcLvl=getQCLevel();
+  const coef=qcLvl===1?0.8:0.4;
+  let brut=0;
+  ameliorations.forEach(a=>brut+=calcGainAmel(a));
+  const net=Math.round(brut*coef);
+  document.getElementById('amelDefNette').textContent=net+' :def:';
+}
+
+function saveAmelDay(){
+  if(!currentProfile)return;
+  setDayData(currentProfile,currentDay,{ameliorations:JSON.parse(JSON.stringify(ameliorations))});
+}
+
+function calculerAmelioration(){
+  const qcLvl=getQCLevel();
+  const coef=qcLvl===1?0.8:0.4;
+  const coefLabel=qcLvl===1?'×0,8 (QC construit)':'×0,4';
+  let brut=0;
+  const lignes=ameliorations.map(a=>{
+    const gainUnit=AMEL_GAIN_NIV[a.niveauActuel - 1];
+    const gainTotal=gainUnit*(a.quantite||1);
+    brut+=gainTotal;
+    return `${a.quantite}× Maison Niv ${a.niveauActuel} → Niv ${a.niveauActuel+1}`;
+  });
+  const net=Math.round(brut*coef);
+
+  document.getElementById('res_amelGain').textContent=net+' :def:';
+
+  const texte=`[rp=Améliorations maisons :home:]
+${lignes.join('\n')}
+
+Gain net : ${net} :def:
+[/rp]`;
+
+  document.getElementById('texteOutputAmel').textContent=texte;
+  document.getElementById('emptyStateAmel').style.display='none';
+  document.getElementById('resultContentAmel').classList.remove('hidden');
+}
+
+load();refreshProfileSelect();loadProfile();
+</script>
+</html>
