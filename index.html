@@ -257,7 +257,7 @@
   <button class="nav-btn" onclick="showTab('prevision',this)">Prévision défense</button>
   <button class="nav-btn" onclick="showTab('pa',this)">Points d'action</button>
   <button class="nav-btn" onclick="showTab('amelioration',this)">Amélioration maison</button>
-  <button class="nav-btn soon">Sélection chantiers</button>
+  <button class="nav-btn" onclick="showTab('selection',this)">Sélection chantiers</button>
   <button class="nav-btn soon">Bilan</button>
 </nav>
 
@@ -495,6 +495,61 @@
               <div class="card-title">Texte à copier</div>
               <div class="text-out" id="texteOutputAmel"></div>
               <button class="btn-copy" onclick="copierTexte('texteOutputAmel',this)">Copier le texte</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ ONGLET SÉLECTION CHANTIERS ═══ -->
+    <div id="tab-selection" class="page">
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-title">Filtres & outils</div>
+            <div class="section-box">
+              <div class="section-box-title">Recherche</div>
+              <div class="field">
+                <input type="text" id="selSearch" placeholder="Rechercher un chantier..." oninput="renderSelectionList()">
+              </div>
+            </div>
+            <div class="section-box">
+              <div class="section-box-title">Outils de transformation</div>
+              <label class="checkbox-row"><input type="checkbox" id="sel_scie" onchange="renderSelectionResume()"> Scie construite (-1 PA/transfo)</label>
+              <label class="checkbox-row"><input type="checkbox" id="sel_manufacture" onchange="renderSelectionResume()"> Manufacture construite (-1 PA/transfo)</label>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Liste des chantiers</div>
+            <div id="selectionList" style="max-height:500px;overflow-y:auto;"></div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">Chantiers sélectionnés</div>
+            <div class="empty-state" id="emptyStateSel">Aucun chantier sélectionné.</div>
+            <div id="selectionResume" class="hidden">
+              <div id="selectedList" style="margin-bottom:1rem;"></div>
+              <div class="section-box">
+                <div class="section-box-title">Totaux</div>
+                <div class="result-grid">
+                  <div class="rblock"><div class="rlabel">PA chantiers</div><div class="rvalue" id="sel_paChantiers">0</div></div>
+                  <div class="rblock"><div class="rlabel">PA transformations</div><div class="rvalue" id="sel_paTransfo">0</div></div>
+                  <div class="rblock wide"><div class="rlabel">PA total</div><div class="rvalue big ok" id="sel_paTotal">0</div></div>
+                  <div class="rblock wide"><div class="rlabel">Défense apportée</div><div class="rvalue ok" id="sel_defTotal">0 :def:</div></div>
+                </div>
+              </div>
+              <div class="section-box" id="sel_alertesBox" style="display:none">
+                <div class="section-box-title" style="color:#BA7517">⚠ Alertes</div>
+                <div id="sel_alertes" style="font-size:12px;color:#BA7517;line-height:1.8;"></div>
+              </div>
+              <div class="section-box">
+                <div class="section-box-title">Objets nécessaires</div>
+                <div id="sel_objets" style="font-size:13px;line-height:2;"></div>
+              </div>
+              <div class="card-title" style="margin-top:1rem">Texte à copier</div>
+              <div class="text-out" id="texteOutputSel"></div>
+              <button class="btn-copy" onclick="copierTexte('texteOutputSel',this)">Copier le texte</button>
             </div>
           </div>
         </div>
@@ -840,17 +895,18 @@ function calculer(){
   const defTotale=Math.round(defChantiers+defOD+defGardiens+defMaisons+defAmes-reactPerte+gainVote);
   const defAvecAD=Math.round(defTotale*(1+coefAD));
   const manque=Math.round(defAvecAD-attaque);
-  const manqueAbs=Math.abs(manque);
   const excedent=manque>=0;
-  // Def sans AD : manqueAbs / (1 + coefAD)
-  const manqueSansAD=coefAD>0?Math.round(manqueAbs/(1+coefAD)):manqueAbs;
+  // Si excédent : def à faire = 0. Sinon : valeur absolue du manque.
+  const defAFaire=excedent?0:Math.abs(manque);
+  // Def sans AD : déficit brut avant application du multiplicateur AD
+  const defAFaireSansAD=excedent?0:(coefAD>0?Math.round(Math.abs(manque)/(1+coefAD)):Math.abs(manque));
 
   const el=document.getElementById('resManque');
-  el.textContent=manqueAbs+' :def:';el.className='rvalue '+(excedent?'ok':'danger');
+  el.textContent=defAFaire+' :def:';el.className='rvalue '+(excedent?'ok':'danger');
   const lbl=document.getElementById('resManqueLabel');
   lbl.textContent=excedent?'Excédent de défense':'Déficit — défense insuffisante';
   lbl.className='status-label '+(excedent?'ok':'danger');
-  document.getElementById('resManqueSansAD').textContent=manqueSansAD+' :def:';
+  document.getElementById('resManqueSansAD').textContent=defAFaireSansAD+' :def:';
 
   let voteLine='Non';
   if(vote==='ad')voteLine=`Oui — AD ${adLabelMap[adLvl]} (+${Math.round(adCoefMap[adLvl]*100)}%)`;
@@ -873,13 +929,13 @@ Gardiens : ${nbGardiens} :proguard: × 5 = ${defGardiens} :def:
 Maisons : ${defMaisons} :def:
 Âmes purifiées : ${defAmes} :def:
 
-Défense à faire avec AD : ${manqueAbs} :def:
+Défense à faire avec AD : ${defAFaire} :def:
 [/rp]`;
 
   document.getElementById('texteOutput').textContent=texte;
   document.getElementById('emptyState').style.display='none';
   document.getElementById('resultContent').classList.remove('hidden');
-  setDayData(currentProfile,currentDay,{resultats:{attaque,defMaisons,defTotale,manque}});
+  setDayData(currentProfile,currentDay,{resultats:{attaque,defMaisons,defTotale,manque:defAFaire}});
 }
 
 /* ── PA ── */
@@ -1114,7 +1170,202 @@ Gain net : ${net} :def:
   document.getElementById('resultContentAmel').classList.remove('hidden');
 }
 
+/* ── SÉLECTION CHANTIERS ── */
+const TRANSFO_PAR_UNITE = {ferraille:1, structure:2, planche:1, poutre:2, tole:1};
+
+const DB_CHANTIERS = [
+  {nom:"Muraille",              def:30,  pa:25,  tmp:false, ferraille:4,  planche:8,  structure:0,  poutre:0,  pve:0, eau:0,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Grand fossé",           def:10,  pa:70,  tmp:false, ferraille:0,  planche:0,  structure:0,  poutre:0,  pve:0, eau:0,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Douves",                def:60,  pa:60,  tmp:false, ferraille:0,  planche:0,  structure:0,  poutre:0,  pve:0, eau:-20, tole:0, beton:0, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Fosses à pieux",        def:45,  pa:35,  tmp:false, ferraille:2,  planche:0,  structure:0,  poutre:8,  pve:0, eau:0,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Oubliettes",            def:35,  pa:25,  tmp:false, ferraille:0,  planche:0,  structure:1,  poutre:0,  pve:0, eau:2,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Galerie des fouineurs", def:0,   pa:30,  tmp:false, ferraille:0,  planche:0,  structure:0,  poutre:3,  pve:0, eau:0,   tole:0, beton:0, explo:1, rustine:0, detona:1, autres:""},
+  {nom:"Remparts avancés",      def:20,  pa:40,  tmp:false, ferraille:0,  planche:0,  structure:5,  poutre:5,  pve:2, eau:0,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Seconde couche",        def:70,  pa:60,  tmp:false, ferraille:0,  planche:35, structure:5,  poutre:0,  pve:0, eau:0,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Troisième couche",      def:100, pa:60,  tmp:false, ferraille:35, planche:0,  structure:5,  poutre:0,  pve:0, eau:0,   tole:0, beton:3, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Grogro mur",            def:80,  pa:50,  tmp:false, ferraille:10, planche:10, structure:10, poutre:10, pve:0, eau:0,   tole:0, beton:2, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Muraille évolutive",    def:55,  pa:65,  tmp:false, ferraille:15, planche:5,  structure:0,  poutre:0,  pve:0, eau:0,   tole:2, beton:0, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Poutres renfort",       def:35,  pa:15,  tmp:false, ferraille:0,  planche:0,  structure:3,  poutre:5,  pve:0, eau:0,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Muraille à pointes",    def:45,  pa:35,  tmp:false, ferraille:2,  planche:5,  structure:0,  poutre:0,  pve:0, eau:0,   tole:1, beton:0, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Mur savonné",           def:60,  pa:35,  tmp:false, ferraille:10, planche:0,  structure:0,  poutre:0,  pve:0, eau:-10, tole:2, beton:0, explo:0, rustine:0, detona:0, autres:"1 tdc, 2 pp"},
+  {nom:"Muraille rasoir",       def:50,  pa:40,  tmp:false, ferraille:15, planche:0,  structure:0,  poutre:0,  pve:2, eau:0,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Rapes à zombies",       def:55,  pa:40,  tmp:false, ferraille:15, planche:0,  structure:5,  poutre:0,  pve:3, eau:0,   tole:1, beton:0, explo:0, rustine:0, detona:0, autres:"1 bobine"},
+  {nom:"Scies hurlantes",       def:55,  pa:45,  tmp:false, ferraille:10, planche:0,  structure:5,  poutre:0,  pve:1, eau:0,   tole:2, beton:0, explo:0, rustine:2, detona:0, autres:"1 bobine"},
+  {nom:"Barrières",             def:40,  pa:60,  tmp:false, ferraille:0,  planche:15, structure:0,  poutre:5,  pve:0, eau:0,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Palissade",             def:60,  pa:50,  tmp:false, ferraille:0,  planche:10, structure:2,  poutre:8,  pve:0, eau:0,   tole:1, beton:0, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Barbelés",              def:20,  pa:10,  tmp:false, ferraille:1,  planche:0,  structure:0,  poutre:0,  pve:0, eau:0,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:"2 bobines"},
+  {nom:"Appâts",                def:30,  pa:10,  tmp:true,  ferraille:0,  planche:0,  structure:0,  poutre:0,  pve:0, eau:0,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:"2 oc"},
+  {nom:"Contreplaqué",          def:15,  pa:30,  tmp:false, ferraille:2,  planche:2,  structure:0,  poutre:0,  pve:0, eau:0,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Bétonnade",             def:80,  pa:40,  tmp:false, ferraille:0,  planche:5,  structure:10, poutre:0,  pve:0, eau:0,   tole:0, beton:5, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Cloison en bois",       def:30,  pa:30,  tmp:false, ferraille:0,  planche:10, structure:0,  poutre:0,  pve:0, eau:0,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Cloison métallique",    def:30,  pa:30,  tmp:false, ferraille:10, planche:0,  structure:0,  poutre:0,  pve:0, eau:0,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Cloison épaisse",       def:45,  pa:30,  tmp:false, ferraille:8,  planche:8,  structure:0,  poutre:0,  pve:0, eau:0,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Bastion",               def:50,  pa:25,  tmp:false, ferraille:15, planche:15, structure:0,  poutre:0,  pve:0, eau:0,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Dispositifs d'urgence", def:0,   pa:40,  tmp:false, ferraille:5,  planche:5,  structure:0,  poutre:0,  pve:0, eau:0,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Renforts d'urgence",    def:40,  pa:20,  tmp:true,  ferraille:0,  planche:6,  structure:0,  poutre:0,  pve:0, eau:0,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Guérilla",              def:60,  pa:30,  tmp:true,  ferraille:5,  planche:0,  structure:3,  poutre:3,  pve:0, eau:0,   tole:0, beton:0, explo:0, rustine:1, detona:0, autres:"1 bobine"},
+  {nom:"Tas de détritus",       def:5,   pa:10,  tmp:true,  ferraille:2,  planche:2,  structure:0,  poutre:0,  pve:0, eau:0,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Mont pointu",           def:60,  pa:40,  tmp:true,  ferraille:2,  planche:0,  structure:0,  poutre:0,  pve:0, eau:0,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Champs piégés",         def:30,  pa:15,  tmp:true,  ferraille:0,  planche:5,  structure:0,  poutre:0,  pve:0, eau:0,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Pièges à loup",         def:30,  pa:15,  tmp:true,  ferraille:5,  planche:0,  structure:0,  poutre:0,  pve:0, eau:0,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:"1 vh"},
+  {nom:"Dynamitage",            def:35,  pa:30,  tmp:true,  ferraille:0,  planche:0,  structure:0,  poutre:0,  pve:0, eau:0,   tole:0, beton:0, explo:2, rustine:0, detona:0, autres:""},
+  {nom:"Panique",               def:70,  pa:25,  tmp:true,  ferraille:5,  planche:5,  structure:0,  poutre:0,  pve:1, eau:-2,  tole:0, beton:0, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"La bamba",              def:50,  pa:20,  tmp:true,  ferraille:0,  planche:3,  structure:0,  poutre:0,  pve:0, eau:0,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:"1 diode, 3 radios, 1 guitare"},
+  {nom:"Pompe",                 def:0,   pa:25,  tmp:false, ferraille:8,  planche:0,  structure:0,  poutre:0,  pve:0, eau:15,  tole:0, beton:0, explo:0, rustine:0, detona:0, autres:"1 tdc"},
+  {nom:"Percée",                def:0,   pa:10,  tmp:true,  ferraille:2,  planche:2,  structure:0,  poutre:0,  pve:0, eau:2,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Foreuse puits",         def:0,   pa:55,  tmp:false, ferraille:0,  planche:0,  structure:2,  poutre:7,  pve:0, eau:50,  tole:0, beton:0, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Foreuse améliorée",     def:0,   pa:150, tmp:false, ferraille:0,  planche:0,  structure:15, poutre:15, pve:0, eau:100, tole:0, beton:0, explo:0, rustine:0, detona:0, autres:"2 tdc, 2 bidons"},
+  {nom:"Roquettes foreuses",    def:0,   pa:80,  tmp:false, ferraille:0,  planche:0,  structure:5,  poutre:5,  pve:1, eau:60,  tole:0, beton:0, explo:1, rustine:0, detona:1, autres:""},
+  {nom:"Projet Eden",           def:0,   pa:50,  tmp:false, ferraille:0,  planche:10, structure:5,  poutre:0,  pve:0, eau:50,  tole:0, beton:2, explo:0, rustine:1, detona:0, autres:""},
+  {nom:"Derrick",               def:0,   pa:86,  tmp:false, ferraille:0,  planche:5,  structure:15, poutre:10, pve:0, eau:75,  tole:0, beton:0, explo:0, rustine:0, detona:0, autres:"1 tdc"},
+  {nom:"Détecteur à eau",       def:0,   pa:130, tmp:false, ferraille:0,  planche:0,  structure:10, poutre:10, pve:0, eau:100, tole:0, beton:0, explo:0, rustine:0, detona:0, autres:"5 ce, 1 tdc, 2 diodes"},
+  {nom:"Purificateur",          def:0,   pa:75,  tmp:false, ferraille:5,  planche:5,  structure:0,  poutre:0,  pve:1, eau:0,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:"2 tdc, 2 bidons"},
+  {nom:"Filtre",                def:0,   pa:50,  tmp:false, ferraille:10, planche:0,  structure:0,  poutre:0,  pve:0, eau:0,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:"2 ce, 1 grillage, 1 bobine, 1 bidon"},
+  {nom:"Pulvérisateur",         def:0,   pa:50,  tmp:false, ferraille:8,  planche:0,  structure:2,  poutre:0,  pve:2, eau:0,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:"2 tdc, 2 bobines, 1 détonateur"},
+  {nom:"Vaporisateur",          def:60,  pa:40,  tmp:false, ferraille:0,  planche:10, structure:5,  poutre:0,  pve:0, eau:-10, tole:0, beton:0, explo:0, rustine:0, detona:0, autres:"1 tdc, 1 bidon"},
+  {nom:"Projection acide",      def:40,  pa:25,  tmp:true,  ferraille:0,  planche:0,  structure:0,  poutre:0,  pve:0, eau:-3,  tole:0, beton:0, explo:0, rustine:0, detona:0, autres:"2 pp"},
+  {nom:"Neurotoxine",           def:140, pa:60,  tmp:false, ferraille:0,  planche:0,  structure:5,  poutre:0,  pve:1, eau:-5,  tole:0, beton:0, explo:0, rustine:0, detona:0, autres:"2 pp, 1 tdc, 1 produit corrosif"},
+  {nom:"Arroseurs auto",        def:185, pa:85,  tmp:false, ferraille:0,  planche:0,  structure:15, poutre:7,  pve:0, eau:-20, tole:0, beton:0, explo:0, rustine:0, detona:0, autres:"1 tdc, 1 diode"},
+  {nom:"Pluvio canon",          def:80,  pa:40,  tmp:false, ferraille:5,  planche:5,  structure:5,  poutre:0,  pve:0, eau:-15, tole:0, beton:0, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Aqua-tourelles",        def:70,  pa:50,  tmp:false, ferraille:0,  planche:0,  structure:10, poutre:0,  pve:0, eau:-25, tole:0, beton:0, explo:0, rustine:0, detona:0, autres:"6 tdc"},
+  {nom:"Tourelle lance eau",    def:60,  pa:30,  tmp:false, ferraille:0,  planche:0,  structure:2,  poutre:2,  pve:1, eau:-20, tole:0, beton:0, explo:2, rustine:1, detona:0, autres:"1 tdc"},
+  {nom:"Réseau hydraulique",    def:0,   pa:40,  tmp:false, ferraille:5,  planche:0,  structure:5,  poutre:0,  pve:2, eau:5,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:"2 tdc, 1 rustine"},
+  {nom:"Robinetterie",          def:0,   pa:130, tmp:false, ferraille:10, planche:6,  structure:3,  poutre:0,  pve:4, eau:0,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:"1 moteur, 3 bidons"},
+  {nom:"Rid'eau",               def:35,  pa:20,  tmp:false, ferraille:0,  planche:0,  structure:0,  poutre:0,  pve:0, eau:-10, tole:0, beton:0, explo:0, rustine:0, detona:0, autres:""},
+  {nom:"Caniveaux",             def:60,  pa:50,  tmp:false, ferraille:0,  planche:8,  structure:0,  poutre:0,  pve:0, eau:-15, tole:0, beton:0, explo:0, rustine:0, detona:0, autres:"1 tdc"},
+  {nom:"Douche",                def:0,   pa:25,  tmp:false, ferraille:1,  planche:4,  structure:0,  poutre:0,  pve:0, eau:-5,  tole:0, beton:0, explo:0, rustine:0, detona:0, autres:"1 tdc, 1 bidon"},
+  {nom:"ENE",                   def:0,   pa:30,  tmp:false, ferraille:0,  planche:5,  structure:0,  poutre:0,  pve:0, eau:0,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:"2 herbes, 1 radio, 2 bidons"},
+  {nom:"Potager",               def:0,   pa:60,  tmp:false, ferraille:0,  planche:0,  structure:0,  poutre:10, pve:0, eau:-10, tole:0, beton:0, explo:0, rustine:0, detona:0, autres:"1 pp"},
+  {nom:"Fertilisation sauvage", def:0,   pa:30,  tmp:false, ferraille:5,  planche:0,  structure:0,  poutre:0,  pve:0, eau:-10, tole:0, beton:0, explo:0, rustine:0, detona:0, autres:"8 pp, 2 stéros, 3 herbes"},
+  {nom:"Pamplemousses explosifs",def:0,  pa:40,  tmp:false, ferraille:0,  planche:5,  structure:0,  poutre:0,  pve:0, eau:-10, tole:0, beton:5, explo:0, rustine:0, detona:0, autres:"1 bidon"},
+  {nom:"Lances grenades",       def:40,  pa:60,  tmp:false, ferraille:0,  planche:0,  structure:2,  poutre:7,  pve:2, eau:0,   tole:0, beton:0, explo:2, rustine:0, detona:0, autres:"2 bobines, 1 lentille, 4 pamplemousses"},
+  {nom:"Mines vitaminées",      def:100, pa:40,  tmp:false, ferraille:0,  planche:0,  structure:2,  poutre:0,  pve:0, eau:0,   tole:0, beton:0, explo:0, rustine:1, detona:0, autres:"1 bobine, 5 pamplemousses"},
+  {nom:"Pommier de l'outre monde",def:0, pa:30,  tmp:false, ferraille:0,  planche:0,  structure:0,  poutre:1,  pve:0, eau:-10, tole:0, beton:0, explo:0, rustine:0, detona:0, autres:"3 pp, 1 vh"},
+  {nom:"Citrouilles ravagées",  def:0,   pa:45,  tmp:false, ferraille:2,  planche:5,  structure:0,  poutre:0,  pve:0, eau:-15, tole:0, beton:0, explo:0, rustine:0, detona:0, autres:"3 herbes, 1 stéro"},
+  {nom:"Champs d'épouvantails", def:15,  pa:40,  tmp:false, ferraille:0,  planche:5,  structure:0,  poutre:3,  pve:0, eau:0,   tole:0, beton:0, explo:0, rustine:3, detona:0, autres:""},
+  {nom:"Champs de mine à eau",  def:115, pa:50,  tmp:false, ferraille:3,  planche:0,  structure:0,  poutre:0,  pve:0, eau:-10, tole:0, beton:1, explo:0, rustine:1, detona:0, autres:""},
+  {nom:"Atelier",               def:0,   pa:25,  tmp:false, ferraille:8,  planche:10, structure:0,  poutre:0,  pve:0, eau:0,   tole:0, beton:0, explo:0, rustine:0, detona:0, autres:""},
+];
+
+let selectedChantiers=[];
+
+function coutTransfo(c){
+  const scie=document.getElementById('sel_scie')?.checked?1:0;
+  const manu=document.getElementById('sel_manufacture')?.checked?1:0;
+  const coutUnit=Math.max(1,3-scie-manu);
+  let n=0;
+  n+=(c.ferraille||0)*TRANSFO_PAR_UNITE.ferraille;
+  n+=(c.structure||0)*TRANSFO_PAR_UNITE.structure;
+  n+=(c.planche||0)*TRANSFO_PAR_UNITE.planche;
+  n+=(c.poutre||0)*TRANSFO_PAR_UNITE.poutre;
+  n+=(c.tole||0)*TRANSFO_PAR_UNITE.tole;
+  return n*coutUnit;
+}
+
+function renderSelectionList(){
+  const search=(document.getElementById('selSearch')?.value||'').toLowerCase();
+  const container=document.getElementById('selectionList');
+  const filtered=DB_CHANTIERS.filter(c=>c.nom.toLowerCase().includes(search));
+  if(!filtered.length){container.innerHTML='<div class="empty-state">Aucun chantier trouvé.</div>';return;}
+
+  container.innerHTML=filtered.map(c=>{
+    const isSel=selectedChantiers.includes(c.nom);
+    const pt=coutTransfo(c);
+    const badges=[];
+    if(c.tmp) badges.push(`<span style="font-size:10px;background:#FEF3C7;color:#92400E;padding:1px 6px;border-radius:4px;margin-left:4px;">Temporaire</span>`);
+    if(c.eau<0) badges.push(`<span style="font-size:10px;background:#DBEAFE;color:#1E40AF;padding:1px 6px;border-radius:4px;margin-left:4px;">${c.eau} eau</span>`);
+    if(c.eau>0) badges.push(`<span style="font-size:10px;background:#D1FAE5;color:#065F46;padding:1px 6px;border-radius:4px;margin-left:4px;">+${c.eau} eau</span>`);
+    return `<div style="display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--border);cursor:pointer;${isSel?'background:var(--bg-section);':''}" onclick="toggleChantier('${c.nom.replace(/'/g,"\\'")}')">
+      <input type="checkbox" ${isSel?'checked':''} style="accent-color:var(--green);flex-shrink:0;" onclick="event.stopPropagation();toggleChantier('${c.nom.replace(/'/g,"\\'")}')">
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:13px;font-weight:500;color:var(--text);">${c.nom}${badges.join('')}</div>
+        <div style="font-size:11px;color:var(--text-2);">${c.def} def · ${c.pa} PA + ${pt} PA transfo = <b>${c.pa+pt} PA total</b></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleChantier(nom){
+  const idx=selectedChantiers.indexOf(nom);
+  if(idx===-1) selectedChantiers.push(nom);
+  else selectedChantiers.splice(idx,1);
+  renderSelectionList();
+  renderSelectionResume();
+}
+
+function renderSelectionResume(){
+  const empty=document.getElementById('emptyStateSel');
+  const resume=document.getElementById('selectionResume');
+  if(!selectedChantiers.length){empty.style.display='';resume.classList.add('hidden');return;}
+  empty.style.display='none';resume.classList.remove('hidden');
+
+  const chantiers=selectedChantiers.map(nom=>DB_CHANTIERS.find(c=>c.nom===nom)).filter(Boolean);
+  let paC=0,paTr=0,defTot=0,eauTot=0;
+  const obj={ferraille:0,structure:0,planche:0,poutre:0,tole:0,beton:0,explo:0,pve:0,rustine:0,detona:0};
+  const autresList=[],alertes=[];
+
+  chantiers.forEach(c=>{
+    const pt=coutTransfo(c);
+    paC+=c.pa; paTr+=pt; defTot+=c.def; eauTot+=(c.eau||0);
+    obj.ferraille+=(c.ferraille||0); obj.structure+=(c.structure||0);
+    obj.planche  +=(c.planche  ||0); obj.poutre   +=(c.poutre   ||0);
+    obj.tole     +=(c.tole     ||0); obj.beton    +=(c.beton    ||0);
+    obj.explo    +=(c.explo    ||0); obj.pve      +=(c.pve      ||0);
+    obj.rustine  +=(c.rustine  ||0); obj.detona   +=(c.detona   ||0);
+    if(c.autres) autresList.push(`${c.nom} : ${c.autres}`);
+    if(c.tmp) alertes.push(`⚠ <b>${c.nom}</b> est temporaire (1 jour)`);
+    if(c.eau<0) alertes.push(`💧 <b>${c.nom}</b> consomme ${Math.abs(c.eau)} eau`);
+    if(c.eau>0) alertes.push(`💧 <b>${c.nom}</b> produit ${c.eau} eau`);
+  });
+
+  if(obj.pve>0)    alertes.push(`⚠ Ressource rare : <b>${obj.pve} PVE</b>`);
+  if(obj.beton>0)  alertes.push(`⚠ Ressource rare : <b>${obj.beton} béton</b>`);
+  if(obj.explo>0)  alertes.push(`⚠ Ressource rare : <b>${obj.explo} explosifs</b>`);
+  if(obj.rustine>0)alertes.push(`⚠ Ressource rare : <b>${obj.rustine} rustines</b>`);
+  if(obj.detona>0) alertes.push(`⚠ Ressource rare : <b>${obj.detona} détonateurs</b>`);
+
+  document.getElementById('sel_paChantiers').textContent=paC+' PA';
+  document.getElementById('sel_paTransfo').textContent=paTr+' PA';
+  document.getElementById('sel_paTotal').textContent=(paC+paTr)+' PA';
+  document.getElementById('sel_defTotal').textContent=defTot+' :def:';
+
+  const alertesBox=document.getElementById('sel_alertesBox');
+  document.getElementById('sel_alertes').innerHTML=alertes.join('<br>');
+  alertesBox.style.display=alertes.length?'':'none';
+
+  const lignesObj=[];
+  if(obj.ferraille>0) lignesObj.push(`<b>${obj.ferraille}</b> ferraille`);
+  if(obj.structure>0) lignesObj.push(`<b>${obj.structure}</b> structures métalliques`);
+  if(obj.planche>0)   lignesObj.push(`<b>${obj.planche}</b> planches`);
+  if(obj.poutre>0)    lignesObj.push(`<b>${obj.poutre}</b> poutres`);
+  if(obj.tole>0)      lignesObj.push(`<b>${obj.tole}</b> tôles`);
+  if(obj.beton>0)     lignesObj.push(`<b>${obj.beton}</b> béton`);
+  if(obj.explo>0)     lignesObj.push(`<b>${obj.explo}</b> explosifs`);
+  if(obj.pve>0)       lignesObj.push(`<b>${obj.pve}</b> PVE`);
+  if(obj.rustine>0)   lignesObj.push(`<b>${obj.rustine}</b> rustines`);
+  if(obj.detona>0)    lignesObj.push(`<b>${obj.detona}</b> détonateurs`);
+  autresList.forEach(a=>lignesObj.push(a));
+  document.getElementById('sel_objets').innerHTML=lignesObj.map(l=>`<div>${l}</div>`).join('')||'<div style="color:var(--text-3);font-style:italic">Aucun objet requis.</div>';
+
+  document.getElementById('selectedList').innerHTML=chantiers.map(c=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--border);font-size:13px;">
+      <span style="color:var(--text)">${c.nom}${c.tmp?' <span style="font-size:10px;color:#92400E">(tmp)</span>':''}</span>
+      <span style="color:var(--text-2);font-size:12px;white-space:nowrap;margin-left:8px;">${c.def} def · ${c.pa+coutTransfo(c)} PA
+        <button onclick="toggleChantier('${c.nom.replace(/'/g,"\\'")}');event.stopPropagation();" style="background:none;border:none;cursor:pointer;color:var(--red);margin-left:6px;font-size:13px;">✕</button>
+      </span>
+    </div>`).join('');
+
+  const lignesBB=chantiers.map(c=>`${c.nom} : ${c.def} :def: — ${c.pa+coutTransfo(c)} :pa:${c.tmp?' (temporaire)':''}`);
+  const eauLine=eauTot!==0?`\nSolde eau : ${eauTot>0?'+':''}${eauTot}`:'';
+  const texte=`[rp=Chantiers :build:]
+${lignesBB.join('\n')}
+
+Total défense : ${defTot} :def:
+Total PA : ${paC+paTr} :pa: (dont ${paTr} :pa: de transfo)${eauLine}
+[/rp]`;
+  document.getElementById('texteOutputSel').textContent=texte.trim();
+}
+
 load();refreshProfileSelect();loadProfile();
 </script>
 </html>
-
