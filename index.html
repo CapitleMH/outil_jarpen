@@ -605,6 +605,7 @@ const CHANTIERS_MODIF = [
   {id:'fdd', name:'Fixation de Défense (FDD)',   levels:['Non construit','Base','Niveau 1','Niveau 2','Niveau 3'], multi:[1,1.5,2,2.5,3]},
   {id:'ad',  name:'Ajustement Défensif (AD)',    levels:['Non construit','Base','Niveau 1','Niveau 2','Niveau 3'], coef:[0,.10,.11,.12,.13]},
   {id:'qc',  name:'Quartier Circulaire (QC)',    levels:['Non construit','Construit']},
+  {id:'hf',  name:'Habitations Fortifiées (HF)', levels:['Non construit','Construit']},
   {id:'spa', name:'Source Purificatrice (SPA)',  levels:['Non construit','Base (5/âme)','Niveau 1 (10/âme)','Niveau 2 (20/âme)']},
   {id:'scie',name:'Scie',                        levels:['Non construite','Construite']},
   {id:'manu',name:'Manufacture',                 levels:['Non construite','Construite']},
@@ -676,20 +677,25 @@ function getMaisonsData(){
   }
   return{mc,mg};
 }
-function calcDefMaisons(mc,mg,nbRenforts,qcLvl){
+function calcDefMaisons(mc,mg,nbRenforts,qcLvl,hfLvl){
   let tot=0;
+  let nbJoueurs=0;
   for(let i=0;i<=8;i++){
-    tot+=(mc[i]||0)*(2+MAISON_DEF_NIV[i])+(mg[i]||0)*(3+MAISON_DEF_NIV[i]);
+    const c=mc[i]||0, g=mg[i]||0;
+    tot+=c*(2+MAISON_DEF_NIV[i])+g*(3+MAISON_DEF_NIV[i]);
+    nbJoueurs+=c+g;
   }
   tot+=(nbRenforts||0);
+  if(hfLvl===1) tot+=nbJoueurs*4;
   return Math.round(tot*(qcLvl===1?0.8:0.4));
 }
 function updateMaisonsTotal(){
   const{mc,mg}=getMaisonsData();
   const nr=parseInt(document.getElementById('nbRenforts')?.value)||0;
   const qcLvl=getQCLevel();
+  const hfLvl=getChantierLvl('hf');
   const span=document.querySelector('#maisonsTotal span');
-  if(span)span.textContent=calcDefMaisons(mc,mg,nr,qcLvl);
+  if(span)span.textContent=calcDefMaisons(mc,mg,nr,qcLvl,hfLvl);
 }
 function loadMaisonsFields(maisons){
   for(let i=0;i<=8;i++){
@@ -727,7 +733,12 @@ function renderChantiers(){
   });
 
   updateVoteSelect();renderRecap();
-  // Mettre à jour le total maisons si QC a changé
+  // Sauvegarder les valeurs affichées dans les selects (DOM → données)
+  const chToSave={...ch};
+  document.querySelectorAll('.chantier-sel[data-cid]').forEach(el=>{
+    chToSave[el.dataset.cid]=parseInt(el.value)||0;
+  });
+  setDayData(currentProfile,currentDay,{chantiers:chToSave});
   updateMaisonsTotal();
 }
 
@@ -879,8 +890,9 @@ function calculer(){
   const reacteurPerte=parseFloat(document.getElementById('reacteurPerte').value)||0;
 
   const qcLvl=ch['qc']??0;
+  const hfLvl=ch['hf']??0;
   const{mc,mg}=getMaisonsData();
-  const defMaisons=calcDefMaisons(mc,mg,nbRenforts,qcLvl);
+  const defMaisons=calcDefMaisons(mc,mg,nbRenforts,qcLvl,hfLvl);
 
   let fddLvl=ch['fdd']??0,adLvl=ch['ad']??0;
   const vote=dd.voteSoir||'';
