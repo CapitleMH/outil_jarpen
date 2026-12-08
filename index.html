@@ -611,11 +611,8 @@
     <label class="field">Identifiant numérique de la ville
       <input name="mapId" inputmode="numeric" pattern="[1-9][0-9]{0,14}" required>
     </label>
-    <label class="field">Clé API joueur
+    <label class="field">ID externe pour les apps
       <input name="userkey" type="password" maxlength="256" required>
-    </label>
-    <label class="field">Clé API d’application
-      <input name="appkey" type="password" maxlength="256" required>
     </label>
     <button class="btn-primary" type="submit">Récupérer les données</button>
   </form>
@@ -1527,7 +1524,6 @@ myhDialog.addEventListener('close', () => {
   myhRequest?.abort();
   myhRequest = undefined;
   myhForm.elements.userkey.value = '';
-  myhForm.elements.appkey.value = '';
   myhSubmit.disabled = false;
   myhStatus.textContent = '';
   clearMyhResult();
@@ -1564,8 +1560,8 @@ myhForm.addEventListener('submit', async event => {
     const city = await response.json();
     if (controller.signal.aborted) return;
     const errors = {
-      invalid_userkey: 'La clé API joueur est invalide.',
-      invalid_appkey: 'La clé API d’application est invalide.',
+      invalid_userkey: 'Ton ID externe pour les apps est invalide.',
+      invalid_appkey: 'La clé d’application configurée sur le serveur Jarpen est invalide.',
       UnknownMap: 'Cette ville est introuvable.',
       ApiDisabled: 'L’API est désactivée pour cette ville.',
       nightly_attack: 'MyHordes traite l’attaque nocturne. Réessaie après l’attaque.',
