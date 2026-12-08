@@ -6,7 +6,7 @@ const port = Number(process.env.PORT ?? 8787);
 const origin = new URL(process.env.JARPEN_ORIGIN ?? `http://127.0.0.1:${port}`).origin;
 const bindAddress = process.env.JARPEN_HOST ?? '127.0.0.1';
 const appkey = process.env.MYHORDES_APP_KEY?.trim();
-const endpoint = 'https://myhordes.eu/api/x/json/';
+const endpoint = 'https://myhordes.eu/api/x/';
 const fields = [
   'id,date,days,season,phase,language,hei,wid,bonusPts,conspiracy,custom,guide,shaman,cata',
   'city.fields(name,water,x,y,door,chaos,hard,type,devast,buildings.fields(id,icon,name,desc,pa,paCurrent,life,maxLife,votes,breakable,def,hasUpgrade,rarity,rarityCurrent,difficulty,order,temporary,parent,resources,resourcesCurrent,actions,hasLevels),chantiers.fields(id,icon,name,desc,pa,paCurrent,life,maxLife,votes,breakable,def,hasUpgrade,rarity,rarityCurrent,difficulty,order,temporary,parent,resources,resourcesCurrent,actions,hasLevels),news,defense,upgrades,estimations,estimationsNext,bank)',
@@ -56,14 +56,16 @@ createServer(async (request, response) => {
     return;
   }
 
-  if (!appkey) {
-    json(response, 503, { error: 'Le serveur Jarpen doit être configuré avec MYHORDES_APP_KEY.' });
-    return;
-  }
-
   try {
     const signal = AbortSignal.timeout(25000);
-    const player = await myhordes('me', { fields: 'id,name,mapId', userkey }, signal);
+    if (!appkey) {
+      const feed = await myhordes('v2/xml/town', { userkey }, signal);
+      json(response, 200, { townXml: await feed.text() });
+      return;
+    }
+
+    const playerResponse = await myhordes('json/me', { fields: 'id,name,mapId', userkey, appkey }, signal);
+    const player = await playerResponse.json();
     if (player.error) {
       json(response, 200, player);
       return;
@@ -73,7 +75,8 @@ createServer(async (request, response) => {
       json(response, 200, { error: 'no_active_town' });
       return;
     }
-    const town = await myhordes('map', { mapId, userkey, fields }, signal);
+    const townResponse = await myhordes('json/map', { mapId, userkey, appkey, fields }, signal);
+    const town = await townResponse.json();
     json(response, 200, town.error ? town : { player: { name: player.name }, town });
   } catch (error) {
     json(response, error.status ?? 502, {
@@ -85,7 +88,7 @@ createServer(async (request, response) => {
 async function myhordes(route, params, signal) {
   const response = await fetch(endpoint + route, {
     method: 'POST',
-    body: new URLSearchParams({ ...params, appkey, lang: 'fr', languages: 'fr' }),
+    body: new URLSearchParams({ ...params, lang: 'fr', languages: 'fr' }),
     redirect: 'error',
     signal
   });
@@ -95,5 +98,5 @@ async function myhordes(route, params, signal) {
   if (!response.ok) {
     throw Object.assign(new Error(`MyHordes a répondu avec le statut HTTP ${response.status}.`), { status: 502 });
   }
-  return response.json();
+  return response;
 }
