@@ -124,10 +124,11 @@ const MH = (() => {
     const attack = Math.round(target * Math.min(Math.max(1, p.soulCap),
       1 + (p.purifierLevel >= 2 ? .02 : .04) * p.redSouls));
     const raw = Math.max(0, p.base + p.buildings + p.items + p.guards + p.houses + p.other + p.souls - p.reactorLoss);
-    const defense = p.devastated ? 0 : Math.round(raw * p.scale);
+    const scalePercent = Math.round(p.scale * 100);
+    const defense = p.devastated ? 0 : Math.round(raw * scalePercent / 100);
     const overflow = p.open ? attack : Math.max(0, attack - defense);
-    const required = Math.max(0, Math.ceil((attack - .5) / p.scale - 1e-9) - raw);
-    return { attack, raw, defense, overflow, required: p.open || p.devastated ? null : Math.ceil(required) };
+    const required = Math.max(0, Math.ceil((attack * 100 - 50 - raw * scalePercent) / scalePercent));
+    return { attack, raw, defense, overflow, required: p.open || p.devastated ? null : required };
   }
 
   return { read, name, icon, number, flag, scale, itemScale, constructionPA, houseContribution, forecast };
