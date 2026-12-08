@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 const html = await readFile(new URL('./index.html', import.meta.url));
 const port = Number(process.env.PORT ?? 8787);
 const origin = `http://127.0.0.1:${port}`;
+const appkey = process.env.MYHORDES_APP_KEY?.trim();
 const endpoint = 'https://myhordes.eu/api/x/json/map';
 const fields = [
   'id,date,days,season,phase,language,hei,wid,bonusPts,conspiracy,custom,guide,shaman,cata',
@@ -50,10 +51,14 @@ createServer(async (request, response) => {
 
   const mapId = input?.mapId;
   const userkey = typeof input?.userkey === 'string' ? input.userkey.trim() : '';
-  const appkey = typeof input?.appkey === 'string' ? input.appkey.trim() : '';
   if (typeof mapId !== 'string' || !/^[1-9]\d{0,14}$/.test(mapId) ||
-      !userkey || !appkey || userkey.length > 256 || appkey.length > 256) {
-    json(response, 400, { error: 'Renseigne un identifiant numérique de ville et les deux clés API.' });
+      !userkey || userkey.length > 256) {
+    json(response, 400, { error: 'Renseigne un identifiant numérique de ville et ton ID externe pour les apps.' });
+    return;
+  }
+
+  if (!appkey) {
+    json(response, 503, { error: 'Le serveur Jarpen doit être configuré avec MYHORDES_APP_KEY.' });
     return;
   }
 
