@@ -1556,12 +1556,13 @@ function myhMessage(message) {
 
 function readMyHordesXml(xml) {
   const document = new DOMParser().parseFromString(xml, 'application/xml');
-  if (document.documentElement.localName !== 'hordes') return {};
-  const error = document.querySelector('hordes > error')?.getAttribute('code');
+  const root = document.documentElement;
+  if (root?.localName !== 'hordes') return { error: 'invalid_xml' };
+  const error = root.querySelector('error')?.getAttribute('code');
   if (error) return { error };
   const game = document.querySelector('headers > game');
   const data = document.querySelector('hordes > data');
-  const city = data?.querySelector(':scope > city');
+  const city = data && Array.from(data.children).find(element => element.localName === 'city');
   if (!game || !data || !city) return {};
 
   function readElement(element) {
@@ -1595,17 +1596,24 @@ async function syncMyHordes(userkey) {
   }
   myhSubmit.disabled = myhRefresh.disabled = myhLogout.disabled = true;
   myhMessage('Actualisation MyHordes en cours…');
+  let failureMessage = 'Impossible de joindre le serveur Jarpen. Vérifie que la fenêtre PowerShell qui lance Jarpen est toujours ouverte.';
   try {
     const response = await fetch('/api/myhordes/ville', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ userkey })
     });
+    failureMessage = response.ok
+      ? 'Le serveur Jarpen a renvoyé une réponse illisible. Redémarre Jarpen depuis le dossier de la dernière version.'
+      : 'Le serveur Jarpen a répondu avec le code HTTP ' + response.status +
+        '. Vérifie que tu as démarré la dernière version de Jarpen.';
     const payload = await response.json();
+    failureMessage = 'Jarpen a reçu une réponse de MyHordes, mais n’a pas pu lire les données de la ville.';
     const result = typeof payload?.townXml === 'string' ? readMyHordesXml(payload.townXml) : payload;
     const errors = {
       invalid_userkey: 'Ta userkey MyHordes est invalide.',
       user_not_found: 'Ta userkey MyHordes est invalide.',
+      invalid_xml: 'MyHordes a renvoyé un document XML illisible.',
       missing_key: 'Renseigne ton ID externe pour les apps.',
       not_in_game: 'Aucune ville active associée à cette userkey.',
       disabled_feed: 'L’API est désactivée pour cette ville.',
@@ -1618,7 +1626,7 @@ async function syncMyHordes(userkey) {
       rate_limit_reached: 'MyHordes limite les requêtes. Réessaie dans quelques instants.'
     };
     if (!response.ok || result?.error) {
-      myhMessage(Object.hasOwn(errors, result?.error) ? errors[result.error] :
+      myhMessage(Object.prototype.hasOwnProperty.call(errors, result?.error) ? errors[result.error] :
         result?.error || 'MyHordes n’a pas pu récupérer cette ville.');
       return;
     }
@@ -1630,6 +1638,7 @@ async function syncMyHordes(userkey) {
       return;
     }
 
+    failureMessage = 'Jarpen a reçu la ville, mais n’a pas pu mettre à jour le profil local.';
     const existing = Object.entries(data.profiles || {});
     const linked = existing.find(([, profile]) => String(profile.myhordesTownId) === String(town.id));
     const sameName = existing.filter(([, profile]) => !profile.myhordesTownId && profile.name === town.city.name);
@@ -1648,17 +1657,20 @@ async function syncMyHordes(userkey) {
       return;
     }
     data = updated;
+    failureMessage = 'La ville a été enregistrée, mais Jarpen n’a pas réussi à ouvrir son profil.';
     currentProfile = id;
     refreshProfileSelect();
     loadProfile();
+    failureMessage = 'La ville a été enregistrée, mais Jarpen n’a pas réussi à préparer l’export JSON.';
+    const formatted = JSON.stringify(town, null, 2);
+    const downloadUrl = URL.createObjectURL(new Blob([formatted], { type: 'application/json' }));
+    if (myhDownloadUrl) URL.revokeObjectURL(myhDownloadUrl);
+    myhDownloadUrl = downloadUrl;
     myhSession = { userkey };
     myhForm.hidden = true;
     myhRefresh.hidden = false;
     myhLogout.hidden = false;
     myhOpen.textContent = 'MyHordes · ' + (result.player?.name || town.city.name);
-    const formatted = JSON.stringify(town, null, 2);
-    if (myhDownloadUrl) URL.revokeObjectURL(myhDownloadUrl);
-    myhDownloadUrl = URL.createObjectURL(new Blob([formatted], { type: 'application/json' }));
     myhDownload.href = myhDownloadUrl;
     myhDownload.download = 'myhordes-ville-' + town.id + '.json';
     myhJson.textContent = formatted;
@@ -1666,7 +1678,7 @@ async function syncMyHordes(userkey) {
     myhMessage(town.city.name + ' · Jour ' + town.days + ' · Sauvegarde actualisée');
     myhDialog.close();
   } catch {
-    myhMessage('Impossible de terminer l’actualisation MyHordes.');
+    myhMessage(failureMessage);
   } finally {
     myhSubmit.disabled = myhRefresh.disabled = myhLogout.disabled = false;
   }
