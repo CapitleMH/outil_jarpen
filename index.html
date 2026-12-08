@@ -230,6 +230,16 @@
 }
 .modal-btns .btn-confirm { background: var(--green); color: white; border-color: var(--green); }
 .modal-btns .btn-confirm:hover { background: var(--green-dark); }
+.myh-dialog {
+  color: var(--text); background: var(--bg-card); border: 1px solid var(--border);
+  width: min(680px, calc(100vw - 2rem)); max-height: 85vh; margin: auto;
+  padding: 1.25rem; border-radius: var(--radius-lg);
+}
+.myh-dialog::backdrop { background: rgba(0,0,0,.35); }
+.myh-dialog form, .myh-dialog header { display: grid; gap: .75rem; }
+.myh-dialog header { grid-template-columns: 1fr auto; align-items: center; margin-bottom: 1rem; }
+.myh-dialog .text-out { overflow-wrap: anywhere; max-height: 40vh; overflow: auto; margin: .75rem 0; }
+.myh-dialog [role="status"] { margin: .75rem 0; }
 </style>
 
 <div class="app">
@@ -244,6 +254,7 @@
   <button class="small-btn danger" id="btnDelete" onclick="deleteProfile()" style="display:none">Supprimer</button>
   <button class="small-btn" id="btnExport" onclick="exportProfile()" style="display:none">Exporter</button>
   <button class="small-btn" onclick="openModal('import')">Importer</button>
+  <button class="small-btn" type="button" id="myhOpen">Récupérer depuis MyHordes</button>
   <div class="day-nav" id="dayNav" style="display:none">
     <button class="icon-btn" id="btnDayPrev" onclick="changeDay(-1)">‹</button>
     <span class="day-label" id="dayLabel">J1</span>
@@ -590,6 +601,31 @@
     </div>
   </div>
 </div>
+
+<dialog id="myhDialog" class="myh-dialog" aria-labelledby="myhTitle">
+  <header>
+    <h2 id="myhTitle">Ville MyHordes</h2>
+    <form method="dialog"><button class="small-btn">Fermer</button></form>
+  </header>
+  <form id="myhForm" autocomplete="off">
+    <label class="field">Identifiant numérique de la ville
+      <input name="mapId" inputmode="numeric" pattern="[1-9][0-9]{0,14}" required>
+    </label>
+    <label class="field">Clé API joueur
+      <input name="userkey" type="password" maxlength="256" required>
+    </label>
+    <label class="field">Clé API d’application
+      <input name="appkey" type="password" maxlength="256" required>
+    </label>
+    <button class="btn-primary" type="submit">Récupérer les données</button>
+  </form>
+  <p id="myhStatus" role="status"></p>
+  <details id="myhResult" hidden>
+    <summary>Données de la ville (JSON)</summary>
+    <pre id="myhJson" class="text-out"></pre>
+    <a id="myhDownload" class="small-btn">Télécharger le JSON</a>
+  </details>
+</dialog>
 
 <script>
 const MAISON_DEF_NIV = [0,1,4,9,16,25,36,49,64];
@@ -1475,5 +1511,90 @@ Total PA : ${paC+paTr} :pa: (dont ${paTr} :pa: de transfo)${eauLine}
 }
 
 load();refreshProfileSelect();loadProfile();
+
+const myhDialog = document.getElementById('myhDialog');
+const myhForm = document.getElementById('myhForm');
+const myhStatus = document.getElementById('myhStatus');
+const myhResult = document.getElementById('myhResult');
+const myhDownload = document.getElementById('myhDownload');
+const myhJson = document.getElementById('myhJson');
+const myhSubmit = myhForm.querySelector('button[type="submit"]');
+let myhRequest;
+let myhDownloadUrl;
+
+document.getElementById('myhOpen').addEventListener('click', () => myhDialog.showModal());
+myhDialog.addEventListener('close', () => {
+  myhRequest?.abort();
+  myhRequest = undefined;
+  myhForm.elements.userkey.value = '';
+  myhForm.elements.appkey.value = '';
+  myhSubmit.disabled = false;
+  myhStatus.textContent = '';
+  clearMyhResult();
+});
+
+function clearMyhResult() {
+  if (myhDownloadUrl) URL.revokeObjectURL(myhDownloadUrl);
+  myhDownloadUrl = undefined;
+  myhDownload.removeAttribute('href');
+  myhJson.textContent = '';
+  myhResult.hidden = true;
+}
+
+myhForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (myhSubmit.disabled) return;
+  if (location.hostname !== '127.0.0.1') {
+    myhStatus.textContent = 'Démarre Jarpen avec node server.mjs, puis ouvre http://127.0.0.1:8787.';
+    return;
+  }
+  clearMyhResult();
+  myhSubmit.disabled = true;
+  myhStatus.textContent = 'Récupération en cours…';
+  const input = Object.fromEntries(new FormData(myhForm));
+  const controller = new AbortController();
+  myhRequest = controller;
+  try {
+    const response = await fetch('/api/myhordes/ville', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+      signal: controller.signal
+    });
+    const city = await response.json();
+    if (controller.signal.aborted) return;
+    const errors = {
+      invalid_userkey: 'La clé API joueur est invalide.',
+      invalid_appkey: 'La clé API d’application est invalide.',
+      UnknownMap: 'Cette ville est introuvable.',
+      ApiDisabled: 'L’API est désactivée pour cette ville.',
+      nightly_attack: 'MyHordes traite l’attaque nocturne. Réessaie après l’attaque.',
+      rate_limit_reached: 'MyHordes limite les requêtes. Réessaie dans quelques instants.'
+    };
+    if (!response.ok || city?.error) {
+      myhStatus.textContent = Object.hasOwn(errors, city?.error) ? errors[city.error] :
+        city?.error || 'MyHordes n’a pas pu récupérer cette ville.';
+      return;
+    }
+    if (!city?.city?.name) {
+      myhStatus.textContent = 'La réponse de MyHordes ne contient pas les données attendues pour cette ville.';
+      return;
+    }
+    const formatted = JSON.stringify(city, null, 2);
+    myhJson.textContent = formatted;
+    myhDownloadUrl = URL.createObjectURL(new Blob([formatted], { type: 'application/json' }));
+    myhDownload.href = myhDownloadUrl;
+    myhDownload.download = 'myhordes-ville-' + input.mapId + '.json';
+    myhResult.hidden = false;
+    myhStatus.textContent = city.city.name + ' · Jour ' + city.days + ' · Données récupérées';
+  } catch {
+    if (!controller.signal.aborted) myhStatus.textContent = 'Impossible de joindre le serveur Jarpen.';
+  } finally {
+    if (myhRequest === controller) {
+      myhRequest = undefined;
+      myhSubmit.disabled = false;
+    }
+  }
+});
 </script>
 </html>
