@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 
 const pages = new Map(await Promise.all([
@@ -8,6 +9,8 @@ const pages = new Map(await Promise.all([
   ['/maisons.js', 'maisons.js', 'text/javascript; charset=utf-8'],
   ['/catalogue.js', 'catalogue.js', 'text/javascript; charset=utf-8'],
   ['/sainte-table.gif', 'sainte-table.gif', 'image/gif'],
+  ['/pa.gif', 'pa.gif', 'image/gif'],
+  ['/chantiers.png', 'chantiers.png', 'image/png'],
   ['/saintetable.webp', 'saintetable.webp', 'image/webp']
 ].map(async ([route, file, type]) => [route, { type, body: await readFile(new URL(file, import.meta.url)) }])));
 const port = Number(process.env.PORT ?? 8787);
@@ -131,7 +134,20 @@ createServer(async (request, response) => {
         : 'Le serveur Jarpen n’a pas pu obtenir une réponse lisible de MyHordes.'
     });
   }
-}).listen(port, bindAddress, () => console.log(`Jarpen est disponible sur ${origin}`));
+}).listen(port, bindAddress, () => {
+  console.log(`Jarpen est disponible sur ${origin}`);
+  if (process.argv.includes('--ouvrir') && process.platform === 'win32') {
+    // The Windows launcher starts the loopback server and opens it after listen().
+    const localAddress = `http://127.0.0.1:${port}/`;
+    const browser = spawn('rundll32.exe', ['url.dll,FileProtocolHandler', localAddress], {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true
+    });
+    browser.on('error', () => console.log(`Ouvre manuellement ${localAddress} dans ton navigateur.`));
+    browser.unref();
+  }
+});
 
 async function myhordes(route, params, signal) {
   const response = await fetch(endpoint + route, {

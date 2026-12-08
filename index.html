@@ -257,8 +257,6 @@
     <summary class="small-btn">Gérer la ville</summary>
     <div class="profile-actions-menu">
       <button class="small-btn" onclick="openModal('create')">Nouvelle ville</button>
-      <button class="small-btn" onclick="openModal('import')">Importer</button>
-      <button class="small-btn" id="btnExport" onclick="exportProfile()" style="display:none">Exporter</button>
       <button class="small-btn danger" id="btnDelete" onclick="deleteProfile()" style="display:none">Supprimer</button>
     </div>
   </details>
@@ -272,6 +270,20 @@
   <span id="myhTopStatus" role="status"></span>
 </header>
 
+<section id="paGauge" class="pa-gauge" hidden aria-labelledby="paGaugeTitle">
+  <div class="pa-gauge-inner">
+    <img src="./pa.gif" width="29" height="29" alt="" class="pa-emote">
+    <div class="pa-gauge-label">
+      <strong id="paGaugeTitle">Réserve de PA</strong>
+      <span id="paGaugeDetail" class="pa-gauge-detail"></span>
+    </div>
+    <div id="paTube" class="pa-tube" role="meter" aria-labelledby="paGaugeTitle" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0">
+      <div id="paLiquid" class="pa-liquid"></div>
+    </div>
+    <output id="paRemaining" class="pa-remaining" aria-live="polite"></output>
+  </div>
+</section>
+
 <section class="hero" aria-labelledby="jarpen-title">
   <div class="hero-inner">
     <div class="hero-kicker">La Sainte Table</div>
@@ -282,11 +294,11 @@
 
 <!-- NAV -->
 <nav class="nav" aria-label="Outils de planification">
-  <button class="nav-btn active" aria-current="true" onclick="showTab('chantiers',this)">Chantiers</button>
-  <button class="nav-btn" onclick="showTab('prevision',this)">Prévision défense</button>
-  <button class="nav-btn" onclick="showTab('pa',this)">Points d'action</button>
-  <button class="nav-btn" onclick="showTab('amelioration',this)">Amélioration maison</button>
-  <button class="nav-btn" onclick="showTab('selection',this)">Sélection chantiers</button>
+  <button class="nav-btn active" aria-current="true" aria-label="Chantiers" onclick="showTab('chantiers',this)"><span class="nav-wide">Chantiers</span><span class="nav-compact" aria-hidden="true"><span>▥</span>Ville</span></button>
+  <button class="nav-btn" aria-label="Prévision défense" onclick="showTab('prevision',this)"><span class="nav-wide">Prévision défense</span><span class="nav-compact" aria-hidden="true"><span>◈</span>Défense</span></button>
+  <button class="nav-btn" aria-label="Points d'action" onclick="showTab('pa',this)"><span class="nav-wide">Points d'action</span><span class="nav-compact" aria-hidden="true"><span><img src="./pa.gif" alt="" width="17" height="17"></span>PA</span></button>
+  <button class="nav-btn" aria-label="Amélioration maison" onclick="showTab('amelioration',this)"><span class="nav-wide">Amélioration maison</span><span class="nav-compact" aria-hidden="true"><span>⌂</span>Maisons</span></button>
+  <button class="nav-btn" aria-label="Sélection chantiers" onclick="showTab('selection',this)"><span class="nav-wide">Sélection chantiers</span><span class="nav-compact" aria-hidden="true"><span>☷</span>Plan</span></button>
 </nav>
 
 <div class="content">
@@ -509,18 +521,18 @@
               <div class="field"><label>% d'erreur pris en compte</label><input type="number" id="pa_erreur" min="0" max="100" value="5" oninput="savePaDay()"></div>
             </div>
 
-            <button class="btn-primary" onclick="calculerPA()">Calculer les PA</button>
+            <button class="btn-primary" id="paFinalize" onclick="finaliserPA()">Finaliser le budget du jour</button>
+            <p class="field-hint" id="paFinalizeNote" role="status"></p>
           </div>
         </div>
 
         <div>
           <div class="card">
             <div class="card-title">Résultats PA</div>
-            <div class="empty-state" id="emptyStatePA">Lance le calcul pour voir les résultats.</div>
-            <div id="resultContentPA" class="hidden">
+            <div id="resultContentPA">
               <div class="result-grid">
                 <div class="rblock wide">
-                  <div class="rlabel">Budget estimé</div>
+                  <div class="rlabel">PA estimés en direct</div>
                   <div class="rvalue big ok" id="res_paTotal">—</div>
                 </div>
               </div>
@@ -598,7 +610,12 @@
 
     <!-- ═══ ONGLET SÉLECTION CHANTIERS ═══ -->
     <div id="tab-selection" class="page">
-      <div class="two-col">
+      <section id="selectionLocked" class="card selection-locked">
+        <h2 class="card-title">Finalise d’abord les PA du jour</h2>
+        <p>Le catalogue devient sélectionnable après validation du budget de cette journée.</p>
+        <button type="button" class="btn-primary" onclick="openPlanningTab('pa')">Aller aux points d’action</button>
+      </section>
+      <div class="two-col" id="selectionControls" hidden>
         <div>
           <div class="card">
             <div class="card-title">Filtres & outils</div>
@@ -622,7 +639,7 @@
             <div id="selectionList" style="max-height:500px;overflow-y:auto;"></div>
           </div>
         </div>
-        <div>
+        <div class="selection-summary-column">
           <div class="card">
             <div class="card-title">Chantiers sélectionnés</div>
             <div class="empty-state" id="emptyStateSel">Aucun chantier sélectionné.</div>
@@ -657,6 +674,12 @@
 
   </main>
 </div>
+
+<footer class="site-footer">
+  <strong>Outil communautaire indépendant</strong>
+  <p>Les outils reliques de la jarpen est un site non officiel, sans affiliation avec MyHordes ni son équipe. Son interface est propre à la communauté Jarpen.</p>
+  <p>Le pictogramme PA, le sprite de la table et les icônes de chantiers proviennent des <a href="https://gitlab.com/eternaltwin/myhordes/myhordes/-/tree/master/assets/img" target="_blank" rel="noopener noreferrer">ressources graphiques de MyHordes</a>. Leurs droits d’auteur restent à leurs auteurs et ayants droit respectifs. Les données de référence du catalogue proviennent de <a href="https://github.com/Zenoo/zen-hordes/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Zen Hordes (licence MIT)</a>.</p>
+</footer>
 </div>
 
 <!-- MODALES -->
@@ -670,20 +693,6 @@
     </div>
   </div>
 </div>
-<div class="modal-bg hidden" id="modalImport">
-  <div class="modal">
-    <h3>Importer un profil</h3>
-    <div class="field">
-      <label>Coller le JSON exporté</label>
-      <textarea id="importJson" style="width:100%;height:100px;font-size:12px;padding:6px;border-radius:6px;border:1px solid var(--border-md);background:var(--bg-section);color:var(--text);resize:vertical;"></textarea>
-    </div>
-    <div class="modal-btns">
-      <button onclick="closeModal('import')">Annuler</button>
-      <button class="btn-confirm" onclick="importProfile()">Importer</button>
-    </div>
-  </div>
-</div>
-
 <dialog id="myhDialog" class="myh-dialog" aria-labelledby="myhTitle">
   <header>
     <h2 id="myhTitle">Connexion MyHordes</h2>
@@ -693,14 +702,14 @@
     <label class="field">ID externe pour les apps (userkey)
       <input id="myhUserkey" name="userkey" type="password" maxlength="256" required>
     </label>
-    <button class="btn-primary" type="submit">Se connecter</button>
+    <p class="field-hint">Ta clé ouvre la ville à laquelle tu participes dans MyHordes.</p>
+    <button class="btn-primary" type="submit">Ouvrir ma ville active</button>
   </form>
   <button class="small-btn" type="button" id="myhLogout" hidden>Se déconnecter</button>
   <p id="myhStatus" role="status"></p>
   <details id="myhResult" hidden>
     <summary>Données de la ville (JSON)</summary>
     <pre id="myhJson" class="text-out"></pre>
-    <a id="myhDownload" class="small-btn">Télécharger le JSON</a>
   </details>
 </dialog>
 
@@ -771,9 +780,10 @@ function loadProfile(){
   const has=!!currentProfile;
   document.getElementById('dayNav').style.display=has?'flex':'none';
   document.getElementById('btnDelete').style.display=has?'':'none';
-  document.getElementById('btnExport').style.display=has?'':'none';
   document.getElementById('no-profile-msg').style.display=has?'none':'';
   document.getElementById('main-content').classList.toggle('hidden',!has);
+  document.querySelector('.nav').hidden = !has;
+  if (!has) document.getElementById('paGauge').hidden = true;
   saveActiveProfile();
   if(has){inheritDay(currentProfile,currentDay);renderAll();}
 }
@@ -1106,8 +1116,7 @@ function loadPaFields(){
   ['b7','pdo','guitare','des','cartes','porte'].forEach(id=>{
     const el=document.getElementById('pa_'+id);if(el)el.checked=!!p[id];
   });
-  document.getElementById('emptyStatePA').style.display='';
-  document.getElementById('resultContentPA').classList.add('hidden');
+  renderPAEstimate();
 }
 
 function savePaDay(){
@@ -1120,9 +1129,10 @@ function savePaDay(){
   p.guitareParticipants=document.getElementById('pa_guitareParticipants').value;
   ['b7','pdo','guitare','des','cartes','porte'].forEach(id=>{p[id]=document.getElementById('pa_'+id)?.checked||false;});
   setDayData(currentProfile,currentDay,{pa:p});
+  renderPAEstimate();
 }
 
-function calculerPA(){
+function renderPAEstimate(){
   const nbOuvriers=parseFloat(document.getElementById('pa_nbOuvriers').value)||0;
   const b7=document.getElementById('pa_b7').checked;
   const pdo=document.getElementById('pa_pdo').checked;
@@ -1176,22 +1186,132 @@ Total des :pa: : ${total} :pa:
 [/rp]`;
 
   document.getElementById('texteOutputPA').textContent=texte;
-  document.getElementById('emptyStatePA').style.display='none';
-  document.getElementById('resultContentPA').classList.remove('hidden');
-  setDayData(currentProfile,currentDay,{paResultats:{total}});
+  const previous = finalizedPA();
+  const note = document.getElementById('paFinalizeNote');
+  document.getElementById('paFinalize').textContent = previous ? 'Mettre à jour le budget finalisé' : 'Finaliser le budget du jour';
+  note.textContent = previous ? (total === previous.total
+    ? 'Budget du jour finalisé : ' + previous.total + ' PA.'
+    : 'Estimation provisoire : ' + total + ' PA. La réserve utilise encore le budget finalisé de ' + previous.total + ' PA.')
+    : 'Valide cette estimation pour ouvrir la sélection des chantiers.';
+  return total;
 }
 
 /* ── UTILS ── */
-function copierTexte(id,btn){
-  navigator.clipboard.writeText(document.getElementById(id).textContent).then(()=>{
-    btn.textContent='Copié !';setTimeout(()=>btn.textContent='Copier le texte',2000);
-  });
+async function copierTexte(id,btn){
+  const source = document.getElementById(id);
+  const label = btn.textContent;
+  let copied = false;
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(source.textContent);
+      copied = true;
+    }
+  } catch {
+    // The local Wi-Fi address can run on HTTP, where the modern API is unavailable.
+  }
+  if (!copied) {
+    const range = document.createRange();
+    range.selectNodeContents(source);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    try { copied = document.execCommand('copy'); } catch { /* Leave the text selected. */ }
+    if (copied) selection.removeAllRanges();
+  }
+  btn.textContent = copied ? 'Copié !' : 'Texte sélectionné';
+  setTimeout(() => { btn.textContent = label; }, 2000);
 }
+
+function finalizedPA() {
+  const budget = getDayData(currentProfile, currentDay).paBudget;
+  return Number.isInteger(budget?.total) && budget.total >= 0 ? budget : null;
+}
+
+function finaliserPA() {
+  if (!currentProfile) return;
+  const total = renderPAEstimate();
+  setDayData(currentProfile, currentDay, { paBudget: { total }, paResultats: { total } });
+  renderPAEstimate();
+  renderSelectionList();
+  renderSelectionResume();
+}
+
+function selectionBudget() {
+  const entries = catalogue();
+  const byName = new Map(entries.map(project => [MH.name(project.nom), project]));
+  const projects = [...new Set(selectedChantiers.map(name => MH.name(name)))]
+    .map(name => byName.get(name)).filter(Boolean);
+  const resources = Object.fromEntries(Object.keys(RESOURCE_KEYS).map(key => [key, 0]));
+  const reservations = {};
+  let pa = 0, transformations = 0, defense = 0, water = 0;
+  for (const project of projects) {
+    if (project.reason) continue;
+    const construction = project.pa || 0;
+    pa += construction;
+    defense += project.def || 0;
+    water += project.eau || 0;
+    for (const key of Object.keys(resources)) resources[key] += project[key] || 0;
+    const nextTransformations = TRANSFO_COST(resources);
+    reservations[MH.name(project.nom)] = construction + nextTransformations - transformations;
+    transformations = nextTransformations;
+  }
+  return { projects, pa, transformations, defense, water, resources, reservations };
+}
+
+function updateBudgetBar(portfolio) {
+  const budget = finalizedPA();
+  const gauge = document.getElementById('paGauge');
+  gauge.hidden = !budget;
+  document.getElementById('selectionLocked').hidden = Boolean(budget);
+  document.getElementById('selectionControls').hidden = !budget;
+  if (!budget || !currentProfile) return;
+
+  const day = getDayData(currentProfile, currentDay);
+  const works = portfolio ?? selectionBudget();
+  const houses = namedPlanForecast();
+  const sumCosts = costs => Object.values(costs ?? {}).reduce((sum, value) => sum + (Number(value) || 0), 0);
+  const done = sumCosts(day.paMaisonsRealises);
+  const grouped = (Array.isArray(day.ameliorations) ? day.ameliorations : []).reduce((sum, improvement) => sum + calcAmelStats(improvement).paTotal, 0);
+  const forWorks = works.pa + works.transformations + sumCosts(day.paChantiersRealises);
+  const forHouses = houses.pa + grouped + done;
+  const remaining = budget.total - forWorks - forHouses;
+  const percent = budget.total ? Math.max(0, Math.min(1, remaining / budget.total)) : 0;
+  const output = document.getElementById('paRemaining');
+  const tube = document.getElementById('paTube');
+  document.getElementById('paGaugeTitle').textContent = 'Réserve de PA · J' + currentDay;
+  document.getElementById('paGaugeDetail').textContent = `Chantiers ${forWorks} · Maisons ${forHouses}` +
+    (works.defense ? ` · +${works.defense} déf. prévues` : '') +
+    (houses.costsMissing ? ' · Coût de maison à compléter' : '');
+  output.textContent = `${remaining} / ${budget.total} PA`;
+  output.classList.toggle('over-budget', remaining < 0);
+  tube.setAttribute('aria-valuemax', String(Math.max(1, budget.total)));
+  tube.setAttribute('aria-valuenow', String(Math.max(0, remaining)));
+  tube.setAttribute('aria-valuetext', remaining < 0 ? `Déficit de ${-remaining} PA` : `${remaining} PA restants sur ${budget.total}`);
+  document.getElementById('paLiquid').style.width = `${percent * 100}%`;
+}
+
+const layoutMedia = matchMedia('(max-width: 760px), (pointer: coarse) and (hover: none)');
+function updateLayout() {
+  document.documentElement.dataset.layout = layoutMedia.matches ? 'mobile' : 'web';
+}
+if (layoutMedia.addEventListener) layoutMedia.addEventListener('change', updateLayout);
+else layoutMedia.addListener(updateLayout);
+updateLayout();
+
+function openPlanningTab(id) {
+  const tab = document.querySelector(`.nav-btn[onclick^="showTab('${id}'"]`);
+  if (tab) showTab(id,tab);
+}
+
 function showTab(id,btn){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.nav-btn').forEach(b=>{b.classList.remove('active');b.removeAttribute('aria-current');});
   document.getElementById('tab-'+id).classList.add('active');
   if(btn){btn.classList.add('active');btn.setAttribute('aria-current','true');}
+  const pane = document.getElementById('tab-' + id);
+  if (document.documentElement.dataset.layout === 'mobile' && currentProfile) {
+    pane.scrollIntoView({ block: 'start' });
+  }
 }
 function openModal(id){document.querySelector('.profile-actions').open=false;document.getElementById('modal'+id[0].toUpperCase()+id.slice(1)).classList.remove('hidden');}
 function closeModal(id){document.getElementById('modal'+id[0].toUpperCase()+id.slice(1)).classList.add('hidden');}
@@ -1206,24 +1326,6 @@ function deleteProfile(){
   if(!currentProfile||!confirm('Supprimer cette ville ?'))return;
   delete data.profiles[currentProfile];save();currentProfile=null;refreshProfileSelect();loadProfile();
 }
-function exportProfile(){
-  if(!currentProfile)return;
-  const p=getProfile(currentProfile);
-  const blob=new Blob([JSON.stringify({profile:p},null,2)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-  a.download=(p.name||'ville')+'_jarpen.json';a.click();
-}
-function importProfile(){
-  try{
-    const json=JSON.parse(document.getElementById('importJson').value);
-    if(!json.profile||!json.profile.name)throw new Error();
-    if(!data.profiles)data.profiles={};
-    const id='p_'+Date.now();data.profiles[id]=json.profile;save();refreshProfileSelect();
-    document.getElementById('profileSelect').value=id;document.getElementById('importJson').value='';
-    closeModal('import');loadProfile();
-  }catch(e){alert('JSON invalide.');}
-}
-
 /* ── AMÉLIORATION MAISON ── */
 // Gain def brut par amélioration (MAISON_DEF_NIV[n+1] - MAISON_DEF_NIV[n])
 const AMEL_GAIN_NIV = [1,3,5,7,9,11,13,15]; // index 0 = 0→1, index 1 = 1→2, etc.
@@ -1311,7 +1413,7 @@ function renderAll(){
   document.getElementById('dayLabel').textContent='J'+currentDay;
   document.getElementById('btnDayPrev').disabled=currentDay<=1;
   buildMaisonsTable();renderChantiers();loadPrevisionFields();loadPaFields();loadAmelFields();loadSelection();
-  renderCitySummary();renderResidenceWorkbench();
+  renderCitySummary();renderResidenceWorkbench();updateBudgetBar();
 }
 
 function loadAmelFields(){
@@ -1337,7 +1439,12 @@ function updateAmel(i, field, value){
   if(ameliorations[i].niveauActuel<0) ameliorations[i].niveauActuel=0;
   if(ameliorations[i].niveauActuel>7) ameliorations[i].niveauActuel=7;
   if(ameliorations[i].quantite<1) ameliorations[i].quantite=1;
-  saveAmelDay(); renderAmeliorations();
+  saveAmelDay();
+  if (field === 'quantite') {
+    const stats = calcAmelStats(ameliorations[i]);
+    document.getElementById('amelStats' + i).textContent = stats.paTotal + ' :pa: · +' + stats.gainBrut + ' :def: maison';
+    updateAmelSummary();
+  } else renderAmeliorations();
 }
 
 function renderAmeliorations(){
@@ -1352,11 +1459,11 @@ function renderAmeliorations(){
     return `<div style="display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);">
       <div>
         <select class="chantier-sel" onchange="updateAmel(${i},'niveauActuel',this.value)">${opts}</select>
-        <div style="font-size:11px;color:var(--text-2);margin-top:2px;">${stats.paTotal} :pa: · +${stats.gainBrut} :def: maison</div>
+        <div id="amelStats${i}" style="font-size:11px;color:var(--text-2);margin-top:2px;">${stats.paTotal} :pa: · +${stats.gainBrut} :def: maison</div>
       </div>
       <div style="display:flex;align-items:center;gap:4px;">
         <span style="font-size:12px;color:var(--text-2);">×</span>
-        <input type="number" min="1" value="${a.quantite}" onchange="updateAmel(${i},'quantite',this.value)"
+        <input type="number" min="1" value="${a.quantite}" oninput="updateAmel(${i},'quantite',this.value)"
           style="width:52px;padding:4px 6px;font-size:12px;border-radius:var(--radius-md);border:1px solid var(--border-md);background:var(--bg-card);color:var(--text);text-align:center;">
       </div>
       <button onclick="supprimerAmelioration(${i})" style="background:none;border:1px solid var(--border-md);border-radius:var(--radius-md);padding:2px 8px;cursor:pointer;color:var(--red);font-size:12px;">✕</button>
@@ -1381,6 +1488,7 @@ function updateAmelSummary(){
   ameliorations.forEach(a=>{const s=calcAmelStats(a);gainBrut+=s.gainBrut;paTotal+=s.paTotal;});
   document.getElementById('amelDefNette').textContent=upgradeContribution(gainBrut)+' :def:';
   document.getElementById('amelPaTotal').textContent=paTotal+' :pa:'+(named.costsMissing ? ' + extensions à chiffrer' : '');
+  updateBudgetBar();
 }
 
 function saveAmelDay(){
@@ -1572,7 +1680,7 @@ function catalogue() {
     const resources = project?.resourcesCurrent ?? project?.resources ?? reference.resources;
     byId.set(id, {
       ...original, ...resourcesFor(resources, original),
-      id, parent: Number(project?.parent ?? reference.parent) || 0, order: reference.order, nom: reference.name,
+      id, parent: Number(project?.parent ?? reference.parent) || 0, order: reference.order, nom: reference.name, icon: reference.icon,
       pa: MH.constructionPA(total, invested, observed?.special?.workshop ?? 0),
       def: MH.number(project?.def) ?? reference.defense, tmp: project?.temporary == null ? reference.temporary : MH.flag(project.temporary),
       rarity: MH.number(project?.rarityCurrent) ?? reference.rarity,
@@ -1654,7 +1762,7 @@ function loadSelection() {
 }
 
 function saveSelection() {
-  if (!currentProfile) return;
+  if (!currentProfile || !finalizedPA()) return;
   const current = getDayData(currentProfile, currentDay);
   const live = readObservedDay()?.chantiers;
   const observed = current.myhordesObserved;
@@ -1689,6 +1797,7 @@ function renderSelectionList(){
   const search = MH.name(document.getElementById('selSearch').value);
   const container = document.getElementById('selectionList');
   const availableOnly = document.getElementById('sel_available').checked;
+  if (!finalizedPA()) { container.replaceChildren(); return; }
   const repository = catalogueTree(catalogue());
   const filtered = repository.filter(c => MH.name(c.nom).includes(search) && (!availableOnly || !c.reason));
   container.replaceChildren();
@@ -1707,7 +1816,7 @@ function renderSelectionList(){
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
     checkbox.checked = selectedChantiers.includes(c.nom);
-    checkbox.disabled = Boolean(c.reason);
+    checkbox.disabled = Boolean(c.reason) || !finalizedPA();
     checkbox.addEventListener('change', () => toggleChantier(c.nom));
     const content = document.createElement('span');
     content.textContent = c.nom;
@@ -1716,7 +1825,13 @@ function renderSelectionList(){
     const notes = [status, c.tmp ? 'Temporaire' : '', c.eau ? c.eau + ' eau' : ''].filter(Boolean);
     detail.textContent = `${c.def} déf. · ${c.pa} PA · ${notes.join(' · ')}`;
     content.append(detail);
-    label.append(checkbox,content);
+    const sprite = document.createElement('span');
+    sprite.className = 'catalog-sprite' + (Number.isInteger(c.icon) ? '' : ' catalog-sprite-missing');
+    sprite.setAttribute('aria-hidden', 'true');
+    if (Number.isInteger(c.icon)) {
+      sprite.style.backgroundPosition = `-${(c.icon % 16) * 24}px -${Math.floor(c.icon / 16) * 24}px`;
+    }
+    label.append(checkbox,sprite,content);
     row.append(label);
     if (c.canConfirm) {
       const confirmPlan = document.createElement('button');
@@ -1724,7 +1839,9 @@ function renderSelectionList(){
       confirmPlan.type = 'button';
       confirmPlan.textContent = 'Confirmer le plan appris';
       confirmPlan.setAttribute('aria-label', 'Confirmer le plan appris : ' + c.nom);
+      confirmPlan.disabled = !finalizedPA();
       confirmPlan.addEventListener('click', () => {
+        if (!finalizedPA()) return;
         const selection = getDayData(currentProfile, currentDay).selection ?? {};
         setDayData(currentProfile, currentDay, { selection: { ...selection,
           confirmed: [...new Set([...(selection.confirmed ?? []), c.id])] } });
@@ -1737,40 +1854,38 @@ function renderSelectionList(){
 }
 
 function toggleChantier(nom){
-  const idx=selectedChantiers.indexOf(nom);
-  if(idx===-1) selectedChantiers.push(nom);
-  else selectedChantiers.splice(idx,1);
+  if (!finalizedPA()) return;
+  const idx = selectedChantiers.findIndex(selected => MH.name(selected) === MH.name(nom));
+  if (idx === -1) {
+    const project = catalogue().find(entry => entry.nom === nom);
+    if (!project || project.reason) return;
+    selectedChantiers.push(nom);
+  } else selectedChantiers.splice(idx,1);
   saveSelection();
 }
 
 function renderSelectionResume(){
   const empty=document.getElementById('emptyStateSel');
   const resume=document.getElementById('selectionResume');
-  const available = catalogue();
-  const chantiers = selectedChantiers.map(nom=>available.find(c=>c.nom===nom) ??
-    available.find(c=>MH.name(c.nom)===MH.name(nom))).filter(Boolean);
+  const plan = selectionBudget();
+  if (finalizedPA()) {
+    const day = getDayData(currentProfile, currentDay);
+    if (JSON.stringify(day.selection?.reservations) !== JSON.stringify(plan.reservations)) {
+      setDayData(currentProfile, currentDay, { selection: { ...day.selection, reservations: plan.reservations } });
+    }
+  }
+  updateBudgetBar(plan);
+  const { projects: chantiers, pa: paC, transformations: paTr, defense: defTot, water: eauTot, resources: obj } = plan;
   if(!chantiers.length){empty.style.display='';resume.classList.add('hidden');return;}
   empty.style.display='none';resume.classList.remove('hidden');
-
-  let paC=0,paTr=0,defTot=0,eauTot=0;
-  const obj={ferraille:0,structure:0,planche:0,poutre:0,tole:0,beton:0,explo:0,pve:0,rustine:0,detona:0};
   const autresList=[],alertes=[];
-
-  chantiers.forEach(c=>{
-    if (c.reason) return;
-    paC+=c.pa; defTot+=c.def; eauTot+=(c.eau||0);
-    obj.ferraille+=(c.ferraille||0); obj.structure+=(c.structure||0);
-    obj.planche  +=(c.planche  ||0); obj.poutre   +=(c.poutre   ||0);
-    obj.tole     +=(c.tole     ||0); obj.beton    +=(c.beton    ||0);
-    obj.explo    +=(c.explo    ||0); obj.pve      +=(c.pve      ||0);
-    obj.rustine  +=(c.rustine  ||0); obj.detona   +=(c.detona   ||0);
+  for (const c of chantiers) {
+    if (c.reason) continue;
     if(c.autres) autresList.push(`${c.nom} : ${c.autres}`);
     if(c.tmp) alertes.push(`⚠ <b>${escapeHtml(c.nom)}</b> est temporaire (1 jour)`);
     if(c.eau<0) alertes.push(`💧 <b>${escapeHtml(c.nom)}</b> consomme ${Math.abs(c.eau)} eau`);
     if(c.eau>0) alertes.push(`💧 <b>${escapeHtml(c.nom)}</b> produit ${c.eau} eau`);
-  });
-
-  paTr = TRANSFO_COST(obj);
+  }
 
   if(obj.pve>0)    alertes.push(`⚠ Ressource rare : <b>${obj.pve} PVE</b>`);
   if(obj.beton>0)  alertes.push(`⚠ Ressource rare : <b>${obj.beton} béton</b>`);
@@ -1904,7 +2019,22 @@ function autoFillDay(previous, observed, priorDay) {
     myhordesObserved.chantiers = live.filter(project => selected.has(MH.name(project.name)));
   }
   const residences = MAISONS.reconcile(roster, previous.residences, priorDay?.residences, MAISON_DEF_NIV);
-  return { ...previous, chantiers, pa, prevision, selection, myhordesObserved, residences };
+  const paChantiersRealises = { ...previous.paChantiersRealises };
+  if (Array.isArray(observed.builtNames)) {
+    const completed = new Set(observed.builtNames);
+    for (const [name, cost] of Object.entries(previous.selection?.reservations ?? {})) {
+      if (completed.has(name) && paChantiersRealises[name] == null) paChantiersRealises[name] = cost;
+    }
+  }
+  const paMaisonsRealises = { ...previous.paMaisonsRealises };
+  for (const plan of previous.residencePlans ?? []) {
+    const resident = residences?.find(home => home.id === plan.id);
+    const key = plan.id + ':level';
+    if (plan.kind !== 'level' || paMaisonsRealises[key] != null || !resident?.done?.includes('level') ||
+      resident.apiLevel < plan.to || !AMEL_COUTS[plan.from]) continue;
+    paMaisonsRealises[key] = (chantiers.pu ? AMEL_COUTS[plan.from].apu : AMEL_COUTS[plan.from].spu).pa;
+  }
+  return { ...previous, chantiers, pa, prevision, selection, myhordesObserved, residences, paMaisonsRealises, paChantiersRealises };
 }
 
 for (const field of document.querySelectorAll('.field')) {
@@ -1953,8 +2083,11 @@ function houseRegistry() {
   return (!day.residencesEdited && MAISONS.recover(scope, currentDay, homes)) || { homes, plans };
 }
 
-function saveHouseRegistry(homes, plans) {
-  setDayData(currentProfile, currentDay, { residences: homes, residencePlans: plans, residencesEdited: true });
+function saveHouseRegistry(homes, plans, paMaisonsRealises) {
+  setDayData(currentProfile, currentDay, {
+    residences: homes, residencePlans: plans, residencesEdited: true,
+    ...(paMaisonsRealises ? { paMaisonsRealises } : {})
+  });
   const scope = String(getProfile(currentProfile)?.myhordesTownId ?? currentProfile);
   const held = MAISONS.write(scope, currentDay, homes, plans);
   document.getElementById('residencesStatus').textContent = held
@@ -2139,20 +2272,22 @@ function renderNamedPlans() {
     const note = document.createElement('span');
     note.textContent = stats ? '+' + stats.points + ' défense brute' : done ? 'Terminé' : 'À revoir après mise à jour du niveau';
     row.append(heading,note);
+    let finish;
     if (stats && plan.kind !== 'level') {
       const field = document.createElement('label');
       field.className = 'field';
-      field.textContent = 'Coût de l’extension (PA ou PC)';
+      field.textContent = 'PA à réserver pour l’extension (hors PC)';
       const input = document.createElement('input');
       input.type = 'number';
       input.min = 0;
       input.placeholder = 'À vérifier en jeu';
       input.value = plan.ap ?? '';
       input.setAttribute('aria-label', 'Coût de ' + MAISONS.labels[plan.kind] + ' pour ' + owner.name);
-      input.addEventListener('change', () => {
+      input.addEventListener('input', () => {
         const { homes: saved, plans: existing } = houseRegistry();
         saveHouseRegistry(saved, existing.map(item => item.id === plan.id && item.kind === plan.kind ?
           { ...item, ap: MAISONS.value(input.value, 999) } : item));
+        if (finish) finish.disabled = input.value === '';
         updateAmelSummary();
       });
       field.append(input);
@@ -2161,12 +2296,15 @@ function renderNamedPlans() {
     const controls = document.createElement('div');
     controls.className = 'named-plan-actions';
     if (stats) {
-      const finish = document.createElement('button');
+      finish = document.createElement('button');
       finish.type = 'button';
       finish.className = 'small-btn';
       finish.textContent = 'Marquer réalisé';
+      finish.disabled = stats.cost == null;
       finish.addEventListener('click', () => {
         const { homes: saved, plans: existing } = houseRegistry();
+        const actual = namedPlanForecast().results.find(item => item.plan.id === plan.id && item.plan.kind === plan.kind);
+        if (!actual || actual.cost == null) return;
         const nextHomes = saved.map(item => {
           if (item.id !== plan.id) return item;
           const updated = { ...item, done: [...new Set([...(item.done ?? []), plan.kind])] };
@@ -2174,7 +2312,9 @@ function renderNamedPlans() {
           else updated.extensions = { ...item.extensions, [plan.kind]: plan.to };
           return updated;
         });
-        saveHouseRegistry(nextHomes, existing);
+        const day = getDayData(currentProfile, currentDay);
+        const spent = { ...day.paMaisonsRealises, [plan.id + ':' + plan.kind]: actual.cost };
+        saveHouseRegistry(nextHomes, existing, spent);
         document.getElementById('namedPlanStatus').textContent = 'Réalisation enregistrée dans Jarpen.';
         renderResidenceWorkbench();updateMaisonsTotal();updateAmelSummary();
       });
@@ -2257,7 +2397,6 @@ const fieldHelpText = {
   residencesSearch: 'Filtre les maisons du jour par pseudo.',
   profileSelect: 'Sélectionne le profil local de la ville que tu veux préparer.',
   newProfileName: 'Donne un nom à la ville pour la retrouver dans la barre du haut.',
-  importJson: 'Colle le contenu du fichier JSON exporté depuis Jarpen.',
   myhUserkey: 'Colle l’ID externe pour les apps de ton profil MyHordes. Le cookie de session garde la connexion trente jours.',
   selSearch: 'Tape un nom pour chercher dans l’arbre. La profondeur indique le niveau de dépendance.'
 };
@@ -2274,14 +2413,12 @@ const myhForm = document.getElementById('myhForm');
 const myhStatus = document.getElementById('myhStatus');
 const myhTopStatus = document.getElementById('myhTopStatus');
 const myhResult = document.getElementById('myhResult');
-const myhDownload = document.getElementById('myhDownload');
 const myhJson = document.getElementById('myhJson');
 const myhRefresh = document.getElementById('myhRefresh');
 const myhOpen = document.getElementById('myhOpen');
 const myhLogout = document.getElementById('myhLogout');
 const myhSubmit = myhForm.querySelector('button[type="submit"]');
 let myhConnected = false;
-let myhDownloadUrl;
 
 myhOpen.addEventListener('click', () => myhDialog.showModal());
 myhDialog.addEventListener('close', () => { myhForm.elements.userkey.value = ''; });
@@ -2312,9 +2449,6 @@ myhLogout.addEventListener('click', async () => {
   myhStatus.textContent = '';
   myhTopStatus.textContent = '';
   myhResult.hidden = true;
-  if (myhDownloadUrl) URL.revokeObjectURL(myhDownloadUrl);
-  myhDownloadUrl = undefined;
-  myhDownload.removeAttribute('href');
   myhJson.textContent = '';
 });
 
@@ -2443,19 +2577,12 @@ async function syncMyHordes(userkey) {
     currentProfile = id;
     refreshProfileSelect();
     loadProfile();
-    failureMessage = 'La ville a été enregistrée, mais Jarpen n’a pas réussi à préparer l’export JSON.';
-    const formatted = JSON.stringify(town, null, 2);
-    const downloadUrl = URL.createObjectURL(new Blob([formatted], { type: 'application/json' }));
-    if (myhDownloadUrl) URL.revokeObjectURL(myhDownloadUrl);
-    myhDownloadUrl = downloadUrl;
     myhConnected = true;
     myhForm.hidden = true;
     myhRefresh.hidden = false;
     myhLogout.hidden = false;
     myhOpen.textContent = 'MyHordes · ' + (result.player?.name || town.city.name);
-    myhDownload.href = myhDownloadUrl;
-    myhDownload.download = 'myhordes-ville-' + town.id + '.json';
-    myhJson.textContent = formatted;
+    myhJson.textContent = JSON.stringify(town, null, 2);
     myhResult.hidden = false;
     myhMessage(town.city.name + ' · Jour ' + town.days + ' · Sauvegarde actualisée');
     if (myhDialog.open) myhDialog.close();
