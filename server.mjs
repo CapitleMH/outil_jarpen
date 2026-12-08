@@ -3,9 +3,10 @@ import { readFile } from 'node:fs/promises';
 
 const html = await readFile(new URL('./index.html', import.meta.url));
 const port = Number(process.env.PORT ?? 8787);
-const origin = `http://127.0.0.1:${port}`;
+const origin = new URL(process.env.JARPEN_ORIGIN ?? `http://127.0.0.1:${port}`).origin;
+const bindAddress = process.env.JARPEN_HOST ?? '127.0.0.1';
 const appkey = process.env.MYHORDES_APP_KEY?.trim();
-const endpoint = 'https://myhordes.eu/api/x/json/map';
+const endpoint = 'https://myhordes.eu/api/x/json/';
 const fields = [
   'id,date,days,season,phase,language,hei,wid,bonusPts,conspiracy,custom,guide,shaman,cata',
   'city.fields(name,water,x,y,door,chaos,hard,type,devast,buildings.fields(id,icon,name,desc,pa,paCurrent,life,maxLife,votes,breakable,def,hasUpgrade,rarity,rarityCurrent,difficulty,order,temporary,parent,resources,resourcesCurrent,actions,hasLevels),chantiers.fields(id,icon,name,desc,pa,paCurrent,life,maxLife,votes,breakable,def,hasUpgrade,rarity,rarityCurrent,difficulty,order,temporary,parent,resources,resourcesCurrent,actions,hasLevels),news,defense,upgrades,estimations,estimationsNext,bank)',
@@ -27,7 +28,7 @@ createServer(async (request, response) => {
     json(response, 404, { error: 'Route introuvable.' });
     return;
   }
-  if (request.headers.origin !== origin || request.headers.host !== new URL(origin).host ||
+  if (request.headers.origin !== origin ||
       request.headers['content-type'] !== 'application/json') {
     json(response, 403, { error: 'Ouvre Jarpen à ' + origin + ' pour utiliser cette fonction.' });
     return;
@@ -49,11 +50,9 @@ createServer(async (request, response) => {
     return;
   }
 
-  const mapId = input?.mapId;
   const userkey = typeof input?.userkey === 'string' ? input.userkey.trim() : '';
-  if (typeof mapId !== 'string' || !/^[1-9]\d{0,14}$/.test(mapId) ||
-      !userkey || userkey.length > 256) {
-    json(response, 400, { error: 'Renseigne un identifiant numérique de ville et ton ID externe pour les apps.' });
+  if (!userkey || userkey.length > 256) {
+    json(response, 400, { error: 'Renseigne ta userkey MyHordes.' });
     return;
   }
 
@@ -63,22 +62,38 @@ createServer(async (request, response) => {
   }
 
   try {
-    const upstream = await fetch(endpoint, {
-      method: 'POST',
-      body: new URLSearchParams({ mapId, userkey, appkey, fields, lang: 'fr', languages: 'fr' }),
-      redirect: 'error',
-      signal: AbortSignal.timeout(20000)
+    const signal = AbortSignal.timeout(25000);
+    const player = await myhordes('me', { fields: 'id,name,mapId', userkey }, signal);
+    if (player.error) {
+      json(response, 200, player);
+      return;
+    }
+    const mapId = String(player.mapId ?? '');
+    if (!/^[1-9]\d{0,14}$/.test(mapId)) {
+      json(response, 200, { error: 'no_active_town' });
+      return;
+    }
+    const town = await myhordes('map', { mapId, userkey, fields }, signal);
+    json(response, 200, town.error ? town : { player: { name: player.name }, town });
+  } catch (error) {
+    json(response, error.status ?? 502, {
+      error: error.status ? error.message : 'Impossible de lire la réponse de MyHordes. Réessaie dans quelques instants.'
     });
-    if (upstream.status === 429) {
-      json(response, 429, { error: 'MyHordes limite les requêtes. Réessaie dans quelques instants.' });
-      return;
-    }
-    if (!upstream.ok) {
-      json(response, 502, { error: `MyHordes a répondu avec le statut HTTP ${upstream.status}.` });
-      return;
-    }
-    json(response, 200, await upstream.json());
-  } catch {
-    json(response, 502, { error: 'Impossible de lire la réponse de MyHordes. Réessaie dans quelques instants.' });
   }
-}).listen(port, '127.0.0.1', () => console.log(`Jarpen est disponible sur ${origin}`));
+}).listen(port, bindAddress, () => console.log(`Jarpen est disponible sur ${origin}`));
+
+async function myhordes(route, params, signal) {
+  const response = await fetch(endpoint + route, {
+    method: 'POST',
+    body: new URLSearchParams({ ...params, appkey, lang: 'fr', languages: 'fr' }),
+    redirect: 'error',
+    signal
+  });
+  if (response.status === 429) {
+    throw Object.assign(new Error('MyHordes limite les requêtes. Réessaie dans quelques instants.'), { status: 429 });
+  }
+  if (!response.ok) {
+    throw Object.assign(new Error(`MyHordes a répondu avec le statut HTTP ${response.status}.`), { status: 502 });
+  }
+  return response.json();
+}
