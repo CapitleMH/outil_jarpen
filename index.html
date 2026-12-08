@@ -1554,6 +1554,39 @@ function myhMessage(message) {
   myhTopStatus.textContent = message;
 }
 
+function readMyHordesXml(xml) {
+  const document = new DOMParser().parseFromString(xml, 'application/xml');
+  if (document.documentElement.localName !== 'hordes') return {};
+  const error = document.querySelector('hordes > error')?.getAttribute('code');
+  if (error) return { error };
+  const game = document.querySelector('headers > game');
+  const data = document.querySelector('hordes > data');
+  const city = data?.querySelector(':scope > city');
+  if (!game || !data || !city) return {};
+
+  function readElement(element) {
+    const attributes = Object.fromEntries(Array.from(element.attributes, attr => [attr.name, attr.value]));
+    const children = Object.create(null);
+    for (const child of element.children) {
+      (children[child.localName] ??= []).push(readElement(child));
+    }
+    const text = Array.from(element.childNodes)
+      .filter(node => node.nodeType === Node.TEXT_NODE || node.nodeType === Node.CDATA_SECTION_NODE)
+      .map(node => node.nodeValue).join('').trim();
+    return { attributes, children, ...(text ? { text } : {}) };
+  }
+
+  return {
+    town: {
+      id: game.getAttribute('id'),
+      days: Number(game.getAttribute('days')),
+      city: { name: city.getAttribute('city') },
+      source: 'MyHordes XML v2',
+      data: readElement(data)
+    }
+  };
+}
+
 async function syncMyHordes(userkey) {
   if (!userkey || myhSubmit.disabled) return;
   if (location.protocol === 'file:' || location.hostname.endsWith('.github.io')) {
@@ -1568,9 +1601,15 @@ async function syncMyHordes(userkey) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ userkey })
     });
-    const result = await response.json();
+    const payload = await response.json();
+    const result = typeof payload?.townXml === 'string' ? readMyHordesXml(payload.townXml) : payload;
     const errors = {
       invalid_userkey: 'Ta userkey MyHordes est invalide.',
+      user_not_found: 'Ta userkey MyHordes est invalide.',
+      missing_key: 'Renseigne ton ID externe pour les apps.',
+      not_in_game: 'Aucune ville active associée à cette userkey.',
+      disabled_feed: 'L’API est désactivée pour cette ville.',
+      horde_attacking: 'MyHordes traite l’attaque nocturne. Réessaie plus tard.',
       invalid_appkey: 'La clé d’application configurée sur le serveur Jarpen est invalide.',
       no_active_town: 'Aucune ville active associée à cette userkey.',
       UnknownMap: 'Cette ville est introuvable.',
