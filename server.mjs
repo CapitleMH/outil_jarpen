@@ -60,6 +60,10 @@ createServer(async (request, response) => {
     const signal = AbortSignal.timeout(25000);
     if (!appkey) {
       const feed = await myhordes('v2/xml/town', { userkey }, signal);
+      if (!/^(?:text|application)\/xml(?:\s*;|$)/i.test(feed.headers.get('content-type') ?? '')) {
+        json(response, 502, { error: 'MyHordes n’a pas renvoyé le flux XML de la ville.' });
+        return;
+      }
       json(response, 200, { townXml: await feed.text() });
       return;
     }
@@ -80,7 +84,9 @@ createServer(async (request, response) => {
     json(response, 200, town.error ? town : { player: { name: player.name }, town });
   } catch (error) {
     json(response, error.status ?? 502, {
-      error: error.status ? error.message : 'Impossible de lire la réponse de MyHordes. Réessaie dans quelques instants.'
+      error: error.status ? error.message : error.name === 'TimeoutError'
+        ? 'MyHordes a mis trop de temps à répondre. Réessaie dans quelques instants.'
+        : 'Le serveur Jarpen n’a pas pu obtenir une réponse lisible de MyHordes.'
     });
   }
 }).listen(port, bindAddress, () => console.log(`Jarpen est disponible sur ${origin}`));
