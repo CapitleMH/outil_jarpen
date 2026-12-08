@@ -13,7 +13,7 @@ const MH = (() => {
     spa: ['item_soul_blue_static', 'source purificatrice'],
     scie: ['small_saw', 'scie'],
     manu: ['small_factory', 'manufacture'],
-    pu: ['plan d urbanisme'],
+    pu: ['small_urban', 'plan d urbanisme'],
     workshop: ['small_refine', 'atelier'],
     portal: ['small_door_closed', 'portail'],
     reactor: ['reacteur', 'reacteur nucleaire']
@@ -24,7 +24,7 @@ const MH = (() => {
       .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   }
   function icon(value) {
-    return String(value ?? '').split(/[?#]/)[0].split('/').pop().replace(/\.[^.]*$/, '');
+    return String(value ?? '').split(/[?#]/)[0].split('/').pop().replace(/\.[^.]*$/, '').replace(/\.[a-f0-9]{6,}$/i, '');
   }
   function number(value) {
     if (value === undefined || value === null || value === '') return undefined;
@@ -41,7 +41,7 @@ const MH = (() => {
     if (observedTowns.has(town)) return observedTowns.get(town);
     const xml = town.source === 'MyHordes XML v2';
     const root = town.data?.children ?? {};
-    const children = (node, key) => node?.children?.[key]?.map(item => item.attributes);
+    const children = (node, key) => node ? (node.children?.[key] ?? []).map(item => item.attributes) : undefined;
     const cityNode = root.city?.[0];
     const city = xml ? cityNode?.attributes ?? {} : town.city;
     const defense = xml ? children(cityNode, 'defense')?.[0] ?? {} : city.defense ?? {};
@@ -77,6 +77,10 @@ const MH = (() => {
       ? citizen.job.uid ?? citizen.job.name : citizen.job);
     const technician = citizen => ['tech', 'technician', 'technicien'].includes(job(citizen));
     const residents = Array.isArray(citizens) ? citizens.filter(citizen => !flag(citizen.dead)) : undefined;
+    const roster = residents?.filter(c => /^[1-9]\d{0,14}$/.test(String(c.id)) && typeof c.name === 'string').map(c => ({
+      id: String(c.id), name: c.name, base: number(c.baseDef),
+      hero: flag(c.hero), guardian: ['shield', 'guardian', 'gardien'].includes(job(c))
+    }));
     const housing = residents?.length && residents.every(c =>
       number(c.baseDef) !== undefined && c.hero != null && c.job != null)
       ? residents.map(c => ({ base: number(c.baseDef), hero: flag(c.hero),
@@ -87,15 +91,15 @@ const MH = (() => {
     const baseBuildings = number(defense.buildings);
     const buildingUpgrades = number(defense.upgrades);
     const guardianDefense = number(xml ? defense.citizen_guardians : defense.citizenGuardians);
+    const defenseBonus = number(defense.bonus);
     const observed = {
-      levels, special, buildings, bank, housing,
+      levels, special, buildings, bank, housing, roster,
       builtNames: Array.isArray(buildings) ? buildings.map(building => name(building.name)) : undefined,
-      redSoulsInBank: bank?.reduce((sum, item) => sum + (
-        icon(item.img) === 'item_soul_red' || item.uid === 'soul_red' || name(item.name) === 'ame rouge'
-          ? Number(item.count) || 0 : 0), 0),
+      builtIds: Array.isArray(buildings) ? buildings.map(building => String(building.id)) : undefined,
       chantiers: xml ? undefined : city.chantiers,
+      openIds: !xml && Array.isArray(city.chantiers) ? city.chantiers.map(project => String(project.id)) : undefined,
       max: number(estimation?.max), min: number(estimation?.min), maxed: flag(estimation?.maxed),
-      total: number(defense.total), houses: number(xml ? defense.citizen_homes : defense.citizenHomes),
+      total: number(defense.total), overallScale: defenseBonus === undefined ? undefined : 1 - defenseBonus, houses: number(xml ? defense.citizen_homes : defense.citizenHomes),
       build: baseBuildings !== undefined ? baseBuildings + (buildingUpgrades ?? 0) : undefined,
       base: number(defense.base), items: number(defense.items), itemFactor: number(defense.itemsMul),
       souls: number(defense.souls), guardians: number(defense.guardiansInfos?.gardians) ??

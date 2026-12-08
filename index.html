@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Jarpen · La Sainte Table</title>
+<title>Les outils reliques de la jarpen</title>
 <style>
 /* ── RESET ── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -249,7 +249,7 @@
 
 <!-- TOPBAR -->
 <header class="topbar">
-  <span class="topbar-title"><span class="table-mark" aria-hidden="true"></span> Jarpen</span>
+  <span class="topbar-title"><img class="table-mark" src="./sainte-table.gif" width="24" height="24" alt=""> <span>Les outils reliques de la jarpen</span></span>
   <select class="profile-select" id="profileSelect" aria-label="Ville" onchange="loadProfile()">
     <option value="">— Choisir une ville —</option>
   </select>
@@ -275,7 +275,7 @@
 <section class="hero" aria-labelledby="jarpen-title">
   <div class="hero-inner">
     <div class="hero-kicker">La Sainte Table</div>
-    <h1 id="jarpen-title">Le registre de Jarpen</h1>
+    <h1 id="jarpen-title">Le registre de la Sainte Jarpen</h1>
     <p>Préparer les chantiers et la défense de la prochaine nuit.</p>
   </div>
 </section>
@@ -310,7 +310,6 @@
         <div>
           <div class="card">
             <h2 class="card-title">Chantiers défensifs</h2>
-            <p class="api-note" id="myhBuildingNote" hidden></p>
             <div id="chantiersList"></div>
           </div>
           <div class="card">
@@ -355,10 +354,9 @@
               </div>
               <div class="inline2">
                 <div class="field"><label for="risque">Marge retranchée de la fourchette (%)</label><input type="number" id="risque" min="0" max="100" value="0" oninput="saveDay()"></div>
-                <div class="field"><label for="porteNuit">Porte au moment de l’attaque</label><select id="porteNuit" onchange="saveDay()"><option value="0">Fermée</option><option value="1">Ouverte</option></select></div>
+                <p class="field-hint">Prévision calculée porte fermée.</p>
               </div>
               <label class="checkbox-row"><input type="checkbox" id="estimAvecAmes" onchange="toggleSoulFields();saveDay()" checked> Estimation de la tour de guet (âmes rouges déjà prises en compte)</label>
-              <p class="field-hint" id="redSoulsBank" hidden></p>
               <div class="inline2" id="soulsScenario" hidden>
                 <div class="field"><label for="amesRouges">Âmes rouges attendues dans la ville et l’Outre-Monde</label><input type="number" id="amesRouges" min="0" value="0" oninput="saveDay()"></div>
                 <div class="field"><label for="plafondAmes">Bonus maximal lié aux âmes (%)</label><input type="number" id="plafondAmes" min="0" value="20" oninput="saveDay()"></div>
@@ -367,7 +365,8 @@
             </div>
 
             <div class="section-box">
-              <div class="section-box-title">Défense de la ville</div>
+              <h3 class="section-box-title">Défense de la ville</h3>
+              <dl class="defense-releve" id="defenseReleve" hidden aria-label="Défense relevée dans MyHordes"></dl>
               <div class="field"><label>Défense des chantiers existants</label><input type="number" id="defChantiers" min="0" value="0" oninput="saveDay()"></div>
               <div class="inline3">
                 <div class="field"><label>ODs en banque</label><input type="number" id="nbOD" min="0" value="0" oninput="saveDay()"></div>
@@ -379,10 +378,18 @@
             </div>
 
             <div class="section-box">
-              <div class="section-box-title">Maisons</div>
+              <h3 class="section-box-title">Maisons au jour sélectionné</h3>
+              <div id="residencesSection" hidden>
+                <div class="field"><label for="residencesSearch">Rechercher un citoyen</label>
+                  <input id="residencesSearch" type="search" placeholder="Pseudo">
+                </div>
+                <p class="field-hint">Les pseudos et niveaux détectés viennent du relevé. Les extensions se renseignent par maison.</p>
+                <div id="residencesList" class="residences-list"></div>
+                <p class="field-hint" id="residencesStatus" role="status"></p>
+              </div>
               <label id="maisonsApiField" class="checkbox-row" hidden><input type="checkbox" id="maisonsApi" onchange="updateMaisonsTotal();saveDay();updateAmelSummary()"> Utiliser le total des maisons fourni par MyHordes</label>
               <details id="maisonsDetail">
-                <summary>Simuler la défense des maisons par niveau</summary>
+                <summary>Saisie groupée des maisons</summary>
               <div class="field" style="margin-bottom:0.625rem">
                 <label for="nbRenforts">Défense des renforts avant facteur QC</label>
                 <input type="number" id="nbRenforts" min="0" value="0" oninput="updateMaisonsTotal();saveDay();updateAmelSummary()">
@@ -531,13 +538,25 @@
       <div class="two-col">
         <div>
           <div class="card">
-            <div class="card-title">Améliorations prévues</div>
+            <h2 class="card-title">Améliorations prévues par citoyen</h2>
 
-            <div class="section-box">
-              <div class="section-box-title">Détail des améliorations</div>
+            <div class="section-box" id="namedPlansSection" hidden>
+              <div class="field">
+                <label for="namedCitizen">Citoyen</label><select id="namedCitizen"></select>
+              </div>
+              <div class="field">
+                <label for="namedUpgrade">Amélioration suivante</label><select id="namedUpgrade"></select>
+              </div>
+              <button type="button" class="small-btn" id="namedAdd">Ajouter au plan</button>
+              <div id="namedPlans" class="named-plans"></div>
+              <p class="field-hint" id="namedPlanStatus" role="status"></p>
+            </div>
+
+            <details class="section-box" id="groupPlans">
+              <summary>Détail des améliorations groupées</summary>
               <div id="ameliorationsList"></div>
               <button class="btn-primary" style="margin-top:0.75rem" onclick="ajouterAmelioration()">+ Ajouter une amélioration</button>
-            </div>
+            </details>
 
             <div class="section-box">
               <div class="section-box-title">Résumé</div>
@@ -584,21 +603,22 @@
           <div class="card">
             <div class="card-title">Filtres & outils</div>
             <div class="section-box">
-              <div class="section-box-title">Recherche</div>
               <div class="field">
-                <input type="search" id="selSearch" aria-label="Rechercher un chantier" placeholder="Rechercher un chantier…" oninput="renderSelectionList()">
+                <label for="selSearch">Rechercher un chantier</label>
+                <input type="search" id="selSearch" placeholder="Rechercher un chantier…" oninput="renderSelectionList()">
               </div>
             </div>
             <div class="section-box">
               <div class="section-box-title">Outils de transformation</div>
               <label class="checkbox-row"><input type="checkbox" id="sel_scie" onchange="saveSelection()"> Scie construite (-1 PA/transfo)</label>
               <label class="checkbox-row"><input type="checkbox" id="sel_manufacture" onchange="saveSelection()"> Manufacture construite (-1 PA/transfo)</label>
-              <label class="checkbox-row"><input type="checkbox" id="sel_hideBuilt" onchange="renderSelectionList()" checked> Masquer les chantiers déjà construits</label>
+              <label class="checkbox-row"><input type="checkbox" id="sel_available" onchange="renderSelectionList()"> Afficher seulement les chantiers disponibles</label>
             </div>
           </div>
           <div class="card">
             <h2 class="card-title">Catalogue des chantiers</h2>
-            <p class="api-note" id="myhCatalogNote" hidden></p>
+            <p class="api-note" id="myhCatalogNote"></p>
+            <p class="field-hint">Arbre et coûts de référence issus du <a href="https://github.com/Zenoo/zen-hordes/blob/main/scripts/data/buildings.json" target="_blank" rel="noopener noreferrer">catalogue public Zen Hordes</a>.</p>
             <div id="selectionList" style="max-height:500px;overflow-y:auto;"></div>
           </div>
         </div>
@@ -671,7 +691,7 @@
   </header>
   <form id="myhForm" autocomplete="off">
     <label class="field">ID externe pour les apps (userkey)
-      <input name="userkey" type="password" maxlength="256" required>
+      <input id="myhUserkey" name="userkey" type="password" maxlength="256" required>
     </label>
     <button class="btn-primary" type="submit">Se connecter</button>
   </form>
@@ -685,6 +705,8 @@
 </dialog>
 
 <script src="./myhordes.js"></script>
+<script src="./maisons.js"></script>
+<script src="./catalogue.js"></script>
 <script>
 const MAISON_DEF_NIV = [0,1,4,9,16,25,36,49,64];
 
@@ -728,6 +750,8 @@ function inheritDay(pid,day){
   const prev=getDayData(pid,day-1),curr=getDayData(pid,day);
   if(Object.keys(curr).length===0&&Object.keys(prev).length>0){
     const inh={};if(prev.chantiers)inh.chantiers=JSON.parse(JSON.stringify(prev.chantiers));
+    if (Array.isArray(prev.residences)) inh.residences = prev.residences.map(home => ({ ...home, done: [] }));
+    if (prev.selection?.confirmed?.length) inh.selection = { confirmed: [...prev.selection.confirmed] };
     setDayData(pid,day,inh);
   }
 }
@@ -750,6 +774,7 @@ function loadProfile(){
   document.getElementById('btnExport').style.display=has?'':'none';
   document.getElementById('no-profile-msg').style.display=has?'none':'';
   document.getElementById('main-content').classList.toggle('hidden',!has);
+  saveActiveProfile();
   if(has){inheritDay(currentProfile,currentDay);renderAll();}
 }
 
@@ -790,7 +815,13 @@ function housePoints(maisons, reinforcements, fortified) {
 
 function simulatedHousePoints() {
   const nr = Math.max(0, Number(document.getElementById('nbRenforts').value) || 0);
-  return housePoints(getMaisonsData(), nr, getChantierLvl('hf') > 0);
+  const homes = houseRegistry().homes;
+  const fortified = getChantierLvl('hf') > 0;
+  if (homes.length && homes.every(home => home.level != null) && !document.getElementById('maisonsDetail').open) {
+    return homes.reduce((sum, home) => sum + MAISON_DEF_NIV[home.level] + (home.hero ? 2 : 0) +
+      (fortified ? 4 : 0) + MAISONS.defenseFromExtensions(home), nr);
+  }
+  return housePoints(getMaisonsData(), nr, fortified);
 }
 
 function updateMaisonsTotal(){
@@ -934,12 +965,13 @@ function renderRecap(){
 const DEFENSE_DEFAULTS = {
   estim: 0, estimMin: '', risque: 0, defHab: 0, defBase: 10, defChantiers: 0,
   nbOD: 0, nbODPrevus: 0, nbGardiens: 0, defAmes: 0, nbRenforts: 0,
-  amesRouges: 0, plafondAmes: 20, reacteurActif: '0', reacteurPerte: 150, porteNuit: '0'
+  amesRouges: 0, plafondAmes: 20, reacteurActif: '0', reacteurPerte: 150
 };
 
 function loadPrevisionFields(){
   const p = getDayData(currentProfile, currentDay).prevision || {};
   const observed = readObservedDay();
+  renderDefenseReading(observed);
   for (const [id, fallback] of Object.entries(DEFENSE_DEFAULTS)) document.getElementById(id).value = p[id] ?? fallback;
   document.getElementById('soulDefenseLabel').textContent = observed?.total !== undefined && observed?.souls === undefined
     ? 'Défense des âmes à ajouter au relevé' : 'Défense des âmes purifiées';
@@ -994,12 +1026,16 @@ function calculer(){
   }
   const bank = field('nbOD');
   const moreItems = field('nbODPrevus');
-  const fdd = MH.itemScale(nextLevel('fdd', 4));
-  const houses = updateMaisonsTotal();
-  const scale = MH.scale(nextLevel('ad', 4));
-  const observedScale = MH.scale(observed?.levels.ad ?? 0);
+  const observedFdd = observed?.levels.fdd ?? 0;
+  const observedAd = observed?.levels.ad ?? 0;
+  const observedItemFactor = observed?.itemFactor ?? MH.itemScale(observedFdd);
+  const fddLevel = nextLevel('fdd', 4);
+  const fdd = fddLevel === observedFdd ? observedItemFactor : MH.itemScale(fddLevel);
+  const houses = updateMaisonsTotal() + upgradeContribution(namedPlanForecast().gain);
+  const observedScale = observed?.overallScale ?? MH.scale(observedAd);
+  const adLevel = nextLevel('ad', 4);
+  const scale = adLevel === observedAd ? observedScale : MH.scale(adLevel);
   const observedBase = observed?.base ?? 10;
-  const observedItemFactor = observed?.itemFactor ?? MH.itemScale(observed?.levels.fdd ?? 0);
   const remaining = observed?.total === undefined ? 0 :
     Math.round(observed.total / observedScale) - observedBase - (observed.build ?? 0) -
     Math.floor((observed.items ?? 0) * observedItemFactor) -
@@ -1017,7 +1053,7 @@ function calculer(){
     buildings: baseBuildings + nominalGain, items: Math.floor((bank + moreItems) * fdd), guards: guard,
     houses, other: remaining - (observed?.souls ?? 0),
     souls: field('defAmes'), reactorLoss: document.getElementById('reacteurActif').value === '1' ? field('reacteurPerte') : 0,
-    scale, open: document.getElementById('porteNuit').value === '1', devastated: observed?.devastated
+    scale, open: false, devastated: observed?.devastated
   };
   const result = MH.forecast(plan);
   document.getElementById('resAttaque').textContent = result.attack + ' zombies';
@@ -1026,7 +1062,7 @@ function calculer(){
   el.textContent = result.overflow + ' zombies';
   el.className = 'rvalue ' + (result.overflow > 0 ? 'danger' : 'ok');
   const lbl = document.getElementById('resManqueLabel');
-  lbl.textContent = plan.open ? 'Porte ouverte' : plan.devastated ? 'Ville dévastée' :
+  lbl.textContent = plan.devastated ? 'Ville dévastée' :
     result.overflow > 0 ? 'Zombies qui entrent avant la veille' : 'La défense couvre cette estimation';
   lbl.className = 'status-label ' + (result.overflow > 0 ? 'danger' : 'ok');
   document.getElementById('resManqueSansAD').textContent = result.required === null ? '—' : result.required + ' :def:';
@@ -1038,7 +1074,7 @@ function calculer(){
   const lines = [
     '[rp=Attaque :zombie:]',
     `Estimation : ${low === undefined ? '—' : low} à ${max} :zombie:`,
-    `Attaque retenue : ${result.attack} :zombie: · porte ${plan.open ? 'ouverte' : 'fermée'}`,
+    `Attaque retenue : ${result.attack} :zombie: · porte fermée`,
     `Débordement avant la veille : ${result.overflow} :zombie:`,
     ...(personal > 0 ? [`Repère de défense individuelle : ${personal} :def:`] : []),
     '[/rp]', '[rp=Ville :build:]',
@@ -1275,7 +1311,7 @@ function renderAll(){
   document.getElementById('dayLabel').textContent='J'+currentDay;
   document.getElementById('btnDayPrev').disabled=currentDay<=1;
   buildMaisonsTable();renderChantiers();loadPrevisionFields();loadPaFields();loadAmelFields();loadSelection();
-  renderCitySummary();
+  renderCitySummary();renderResidenceWorkbench();
 }
 
 function loadAmelFields(){
@@ -1340,10 +1376,11 @@ function upgradeContribution(gainBrut) {
 
 function updateAmelSummary(){
   syncChantiersFromDOM();
-  let gainBrut=0, paTotal=0;
+  const named = namedPlanForecast();
+  let gainBrut=named.gain, paTotal=named.pa;
   ameliorations.forEach(a=>{const s=calcAmelStats(a);gainBrut+=s.gainBrut;paTotal+=s.paTotal;});
   document.getElementById('amelDefNette').textContent=upgradeContribution(gainBrut)+' :def:';
-  document.getElementById('amelPaTotal').textContent=paTotal+' :pa:';
+  document.getElementById('amelPaTotal').textContent=paTotal+' :pa:'+(named.costsMissing ? ' + extensions à chiffrer' : '');
 }
 
 function saveAmelDay(){
@@ -1353,8 +1390,8 @@ function saveAmelDay(){
 
 function calculerAmelioration(){
   syncChantiersFromDOM();
-  const pu=getChantierLvl('pu')===1;
-  let gainBrut=0, totalPa=0;
+  const named = namedPlanForecast();
+  let gainBrut=named.gain, totalPa=named.pa;
   // Agréger par niveau
   const parNiveau={};
   ameliorations.forEach(a=>{
@@ -1377,6 +1414,13 @@ function calculerAmelioration(){
     });
   });
 
+  for (const item of named.results) {
+    lignesRp.push(`${item.home.name} : ${MAISONS.labels[item.plan.kind]} ${item.plan.from} → ${item.plan.to} · ${item.cost == null ? 'coût à vérifier' : item.cost + ' :pa:'} · +${item.points} :def:`);
+    for (const resource of item.resources) {
+      if (!allRes[resource.nom]) allRes[resource.nom] = { nom: resource.nom, qte: 0 };
+      allRes[resource.nom].qte += resource.qte;
+    }
+  }
   const lignesRes=Object.values(allRes).map(r=>`${r.qte} ${r.nom}`);
 
   const totalDef=upgradeContribution(gainBrut);
@@ -1384,7 +1428,7 @@ function calculerAmelioration(){
 
   const texte=`[collapse=Détails des améliorations de maison prévues]
 ${lignesRp.join('\n')}
-Le coût total est de ${totalPa} :pa: pour ${totalDef} :def:
+Coûts renseignés : ${totalPa} :pa: · gain : ${totalDef} :def:${named.costsMissing ? '\nExtensions : compléter les coûts et ressources en jeu.' : ''}
 [collapse=Détails des ressources]
 ${lignesRes.join('\n')||'Aucune ressource requise'}
 [/collapse]
@@ -1491,39 +1535,107 @@ function bankStock(key, observed) {
 function catalogue() {
   const observed = readObservedDay();
   const live = Array.isArray(observed?.chantiers) ? observed.chantiers : [];
-  const completed = new Set(observed?.builtNames ?? []);
-  const byName = new Map(DB_CHANTIERS.map(c => [MH.name(c.nom), { ...c, complete: completed.has(MH.name(c.nom)) }]));
-  for (const project of live) {
-    const key = MH.name(project.name);
-    if (!key) continue;
-    const projectName = typeof project.name === 'object' ? project.name.fr : project.name;
-    const base = byName.get(key) ?? { nom: projectName, def: 0, pa: 0, tmp: false, autres: '' };
-    const total = MH.number(project.paCurrent);
-    const remaining = MH.number(project.actions);
-    const invested = total === undefined || remaining === undefined ? 0 : Math.max(0, total - remaining);
-    const quantities = {};
+  const completedNames = new Set(observed?.builtNames ?? []);
+  const completedIds = new Set(observed?.builtIds ?? []);
+  const availableIds = Array.isArray(observed?.openIds) ? new Set(observed.openIds) : null;
+  const confirmed = new Set(getDayData(currentProfile, currentDay).selection?.confirmed ?? []);
+  const legacy = new Map(DB_CHANTIERS.map(c => [MH.name(c.nom), c]));
+  const byId = new Map();
+  const liveById = new Map(live.map(project => [String(project.id), project]));
+
+  function resourcesFor(resources, original) {
+    if (!Array.isArray(resources)) return {};
+    const quantities = Object.fromEntries(Object.keys(RESOURCE_KEYS).map(key => [key, 0]));
+    let water = 0;
     const extra = [];
-    const resources = Array.isArray(project.resourcesCurrent) ? project.resourcesCurrent : project.resources;
-    if (Array.isArray(resources)) {
-      for (const field of Object.keys(RESOURCE_KEYS)) quantities[field] = 0;
-      for (const item of resources) {
-        const label = MH.name(item.rsc?.name);
-        const field = Object.keys(RESOURCE_KEYS).find(key => RESOURCE_KEYS[key].includes(label));
-        const count = MH.number(item.amount);
-        if (!count) continue;
-        if (field) quantities[field] += count;
-        else extra.push(count + ' ' + (label || 'ressource'));
-      }
+    for (const item of resources) {
+      const label = MH.name(item.rsc?.name);
+      const field = Object.keys(RESOURCE_KEYS).find(key => RESOURCE_KEYS[key].includes(label));
+      const count = MH.number(item.amount);
+      if (!count) continue;
+      if (item.rsc?.uid === 'water' || label === 'ration d eau') water += count;
+      else if (field) quantities[field] += count;
+      else extra.push(count + ' ' + (label || 'ressource'));
     }
-    byName.set(key, {
-      ...base, ...quantities, live: true,
-      pa: total === undefined ? base.pa : MH.constructionPA(total, invested, observed.special.workshop ?? 0),
-      def: MH.number(project.def) ?? base.def,
-      tmp: project.temporary == null ? base.tmp : MH.flag(project.temporary),
-      autres: Array.isArray(resources) ? extra.join(', ') : base.autres
+    return { ...quantities, eau: water ? -water : Math.max(0, original?.eau ?? 0), autres: extra.join(', ') };
+  }
+
+  for (const reference of CATALOGUE_MH) {
+    const id = String(reference.id);
+    const key = MH.name(reference.name);
+    const original = legacy.get(key);
+    legacy.delete(key);
+    const project = liveById.get(id);
+    const total = MH.number(project?.paCurrent) ?? reference.pa;
+    const remaining = MH.number(project?.actions);
+    const invested = project && remaining !== undefined ? Math.max(0, total - remaining) : 0;
+    const resources = project?.resourcesCurrent ?? project?.resources ?? reference.resources;
+    byId.set(id, {
+      ...original, ...resourcesFor(resources, original),
+      id, parent: Number(project?.parent ?? reference.parent) || 0, order: reference.order, nom: reference.name,
+      pa: MH.constructionPA(total, invested, observed?.special?.workshop ?? 0),
+      def: MH.number(project?.def) ?? reference.defense, tmp: project?.temporary == null ? reference.temporary : MH.flag(project.temporary),
+      rarity: MH.number(project?.rarityCurrent) ?? reference.rarity,
+      complete: completedIds.has(id) || completedNames.has(key), live: Boolean(project)
     });
   }
-  return [...byName.values()];
+  for (const project of live) {
+    const id = String(project.id);
+    if (byId.has(id)) continue;
+    const name = typeof project.name === 'object' ? project.name.fr : project.name;
+    if (!name) continue;
+    const total = MH.number(project.paCurrent) ?? MH.number(project.pa) ?? 0;
+    const invested = Math.max(0, total - (MH.number(project.actions) ?? total));
+    byId.set(id, {
+      ...resourcesFor(project.resourcesCurrent ?? project.resources),
+      id, parent: Number(project.parent) || 0, order: project.order ?? 0, nom: name,
+      pa: MH.constructionPA(total, invested, observed?.special?.workshop ?? 0),
+      def: MH.number(project.def) ?? 0, tmp: MH.flag(project.temporary),
+      rarity: MH.number(project.rarity) ?? 0, complete: completedIds.has(id), live: true
+    });
+  }
+  for (const old of legacy.values()) {
+    const id = 'local-' + MH.name(old.nom);
+    byId.set(id, { ...old, id, parent: 0, order: 99999, complete: completedNames.has(MH.name(old.nom)), local: true });
+  }
+  for (const project of byId.values()) {
+    const parent = byId.get(String(project.parent));
+    project.parentName = parent?.nom;
+    if (project.complete) project.reason = 'Construit';
+    else if (!observed || project.live || availableIds?.has(project.id)) project.reason = '';
+    else if (project.parent && !completedIds.has(String(project.parent)) && !parent?.complete) {
+      project.reason = 'Prérequis : ' + (parent?.nom ?? 'chantier parent');
+    } else if (availableIds) project.reason = 'Indisponible dans cette ville';
+    else if (project.local) project.reason = 'Disponibilité à confirmer en jeu';
+    else if (project.rarity > 0 && !confirmed.has(project.id)) {
+      project.reason = 'Plan à confirmer';
+      project.canConfirm = true;
+    } else project.reason = '';
+  }
+  return [...byId.values()];
+}
+
+function catalogueTree(entries) {
+  const ids = new Set(entries.map(row => row.id));
+  const groups = new Map();
+  for (const project of entries) {
+    const parent = String(project.parent);
+    const key = ids.has(parent) && parent !== project.id ? parent : '0';
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(project);
+  }
+  const seen = new Set();
+  const tree = [];
+  function visit(project, depth) {
+    if (seen.has(project.id)) return;
+    seen.add(project.id);
+    tree.push({ ...project, depth });
+    for (const child of (groups.get(project.id) ?? []).sort(order)) visit(child, depth + 1);
+  }
+  const order = (x,y) => x.order - y.order || x.nom.localeCompare(y.nom, 'fr');
+  for (const root of (groups.get('0') ?? []).sort(order)) visit(root, 0);
+  for (const row of entries) visit(row, 0);
+  return tree;
 }
 
 function escapeHtml(text) {
@@ -1549,7 +1661,8 @@ function saveSelection() {
   const selectedKeys = new Set(selectedChantiers.map(MH.name));
   const updates = { selection: {
     items: [...selectedChantiers], scie: document.getElementById('sel_scie').checked,
-    manufacture: document.getElementById('sel_manufacture').checked
+    manufacture: document.getElementById('sel_manufacture').checked,
+    confirmed: current.selection?.confirmed ?? []
   }};
   if (observed && Array.isArray(live)) {
     updates.myhordesObserved = { ...observed, chantiers: live.filter(project => selectedKeys.has(MH.name(project.name))) };
@@ -1575,9 +1688,9 @@ function TRANSFO_COST(requirements) {
 function renderSelectionList(){
   const search = MH.name(document.getElementById('selSearch').value);
   const container = document.getElementById('selectionList');
-  const hideBuilt = document.getElementById('sel_hideBuilt').checked;
-  const filtered = catalogue().filter(c => MH.name(c.nom).includes(search) &&
-    (!hideBuilt || !c.complete || selectedChantiers.includes(c.nom)));
+  const availableOnly = document.getElementById('sel_available').checked;
+  const repository = catalogueTree(catalogue());
+  const filtered = repository.filter(c => MH.name(c.nom).includes(search) && (!availableOnly || !c.reason));
   container.replaceChildren();
   if (!filtered.length) {
     const empty = document.createElement('p');
@@ -1586,19 +1699,39 @@ function renderSelectionList(){
     container.append(empty);
   }
   for (const c of filtered) {
-    const row = document.createElement('label');
-    row.className = 'catalog-row';
+    const row = document.createElement('div');
+    row.className = 'catalog-tree-row' + (c.reason ? ' is-unavailable' : '');
+    row.style.setProperty('--depth', String(Math.min(7, c.depth)));
+    const label = document.createElement('label');
+    label.className = 'catalog-row';
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
     checkbox.checked = selectedChantiers.includes(c.nom);
+    checkbox.disabled = Boolean(c.reason);
     checkbox.addEventListener('change', () => toggleChantier(c.nom));
-    const label = document.createElement('span');
-    label.textContent = c.nom;
+    const content = document.createElement('span');
+    content.textContent = c.nom;
     const detail = document.createElement('small');
-    const notes = [c.complete ? 'Construit' : c.live ? 'Via MyHordes' : 'Catalogue', c.tmp ? 'Temporaire' : '', c.eau ? c.eau + ' eau' : ''].filter(Boolean);
-    detail.textContent = `${c.def} déf. · ${c.pa} PA construction · ${coutTransfo(c)} PA de transformation estimés · ${notes.join(' · ')}`;
-    label.append(detail);
-    row.append(checkbox,label);
+    const status = c.reason || (c.live ? 'Disponible en jeu' : readObservedDay() ? 'Disponible selon le catalogue' : 'Catalogue');
+    const notes = [status, c.tmp ? 'Temporaire' : '', c.eau ? c.eau + ' eau' : ''].filter(Boolean);
+    detail.textContent = `${c.def} déf. · ${c.pa} PA · ${notes.join(' · ')}`;
+    content.append(detail);
+    label.append(checkbox,content);
+    row.append(label);
+    if (c.canConfirm) {
+      const confirmPlan = document.createElement('button');
+      confirmPlan.className = 'small-btn confirm-plan';
+      confirmPlan.type = 'button';
+      confirmPlan.textContent = 'Confirmer le plan appris';
+      confirmPlan.setAttribute('aria-label', 'Confirmer le plan appris : ' + c.nom);
+      confirmPlan.addEventListener('click', () => {
+        const selection = getDayData(currentProfile, currentDay).selection ?? {};
+        setDayData(currentProfile, currentDay, { selection: { ...selection,
+          confirmed: [...new Set([...(selection.confirmed ?? []), c.id])] } });
+        renderSelectionList();renderSelectionResume();
+      });
+      row.append(confirmPlan);
+    }
     container.append(row);
   }
 }
@@ -1614,7 +1747,8 @@ function renderSelectionResume(){
   const empty=document.getElementById('emptyStateSel');
   const resume=document.getElementById('selectionResume');
   const available = catalogue();
-  const chantiers = selectedChantiers.map(nom=>available.find(c=>c.nom===nom)).filter(Boolean);
+  const chantiers = selectedChantiers.map(nom=>available.find(c=>c.nom===nom) ??
+    available.find(c=>MH.name(c.nom)===MH.name(nom))).filter(Boolean);
   if(!chantiers.length){empty.style.display='';resume.classList.add('hidden');return;}
   empty.style.display='none';resume.classList.remove('hidden');
 
@@ -1623,7 +1757,7 @@ function renderSelectionResume(){
   const autresList=[],alertes=[];
 
   chantiers.forEach(c=>{
-    if (c.complete) return;
+    if (c.reason) return;
     paC+=c.pa; defTot+=c.def; eauTot+=(c.eau||0);
     obj.ferraille+=(c.ferraille||0); obj.structure+=(c.structure||0);
     obj.planche  +=(c.planche  ||0); obj.poutre   +=(c.poutre   ||0);
@@ -1683,7 +1817,7 @@ function renderSelectionResume(){
     const row = document.createElement('div');
     row.className = 'chantier-row';
     const label = document.createElement('span');
-    label.textContent = c.complete ? c.nom + ' · Déjà construit' : `${c.nom} · ${c.def} déf. · ${c.pa} PA`;
+    label.textContent = c.reason ? c.nom + ' · ' + c.reason : `${c.nom} · ${c.def} déf. · ${c.pa} PA`;
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.className = 'small-btn';
@@ -1694,7 +1828,7 @@ function renderSelectionResume(){
     selected.append(row);
   }
 
-  const lignesBB=chantiers.filter(c => !c.complete).map(c=>`${c.nom} : ${c.def} :def: — ${c.pa} :pa: construction${c.tmp?' (temporaire)':''}`);
+  const lignesBB=chantiers.filter(c => !c.reason).map(c=>`${c.nom} : ${c.def} :def: — ${c.pa} :pa: construction${c.tmp?' (temporaire)':''}`);
   const eauLine=eauTot!==0?`\nSolde eau : ${eauTot>0?'+':''}${eauTot}`:'';
   const texte=`[rp=Chantiers :build:]
 ${lignesBB.join('\n')}
@@ -1713,29 +1847,23 @@ function renderCitySummary() {
   metric('metricAttack', observed?.max === undefined ? undefined :
     observed.min === undefined ? observed.max : observed.min + '–' + observed.max);
   metric('metricWater', observed?.water);
-  const redSouls = document.getElementById('redSoulsBank');
-  redSouls.hidden = observed?.redSoulsInBank === undefined;
-  if (!redSouls.hidden) redSouls.textContent = 'Âmes rouges visibles en banque : ' + observed.redSoulsInBank +
-    '. Le jeu compte aussi les autres inventaires.';
   const updated = getProfile(currentProfile).myhordes?.fetchedAt;
   const stamp = updated && getProfile(currentProfile).myhordes?.town?.days === currentDay
     ? ' · relevé à ' + new Date(updated).toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'}) : '';
   const notes = {
-    myhBuildingNote: 'Les niveaux observés ont été importés. Le vote du soir reste une prévision.',
-    myhDefenseNote: observed?.door === undefined ? 'Données de ville relevées via MyHordes.' :
-      'Porte relevée ' + (observed.door ? 'ouverte' : 'fermée') + '. Choisis son état prévu au moment de l’attaque.',
+    myhDefenseNote: 'Défense relevée via MyHordes.',
     myhPaNote: 'La présence en ville et les objets visibles en banque sont relevés via MyHordes. Les PA déjà dépensés, les ouvriers affectés et les bonus prévus sont à renseigner.',
     myhCatalogNote: Array.isArray(observed?.chantiers) ? 'PA et recettes dynamiques pour les chantiers exposés par MyHordes.' :
-      'Les chantiers construits et la banque sont relevés via MyHordes. Les autres coûts proviennent du catalogue.'
+      'Avec la userkey, les chantiers terminés sont confirmés. La disponibilité des autres est estimée via les dépendances et la présence d’un plan requis.'
   };
   for (const [id, text] of Object.entries(notes)) {
     const node = document.getElementById(id);
-    node.hidden = !observed;
+    node.hidden = id !== 'myhCatalogNote' && !observed;
     node.textContent = text + (id === 'myhDefenseNote' ? stamp : '');
   }
 }
 
-function autoFillDay(previous, observed) {
+function autoFillDay(previous, observed, priorDay) {
   const setDefined = (target, fields) => {
     for (const [key, value] of Object.entries(fields)) if (value !== undefined) target[key] = value;
     return target;
@@ -1756,7 +1884,7 @@ function autoFillDay(previous, observed) {
     scie: chantiers.scie === undefined ? undefined : chantiers.scie > 0,
     manufacture: chantiers.manu === undefined ? undefined : chantiers.manu > 0
   });
-  const { bank, buildings, housing, chantiers: live, ...myhordesObserved } = observed;
+  const { bank, buildings, housing, roster, chantiers: live, ...myhordesObserved } = observed;
   if (Array.isArray(bank)) {
     myhordesObserved.stock = Object.fromEntries(Object.keys(RESOURCE_KEYS).map(key => [key, bankStock(key, observed)]));
   }
@@ -1775,7 +1903,8 @@ function autoFillDay(previous, observed) {
     const selected = new Set((selection.items ?? []).map(MH.name));
     myhordesObserved.chantiers = live.filter(project => selected.has(MH.name(project.name)));
   }
-  return { ...previous, chantiers, pa, prevision, selection, myhordesObserved };
+  const residences = MAISONS.reconcile(roster, previous.residences, priorDay?.residences, MAISON_DEF_NIV);
+  return { ...previous, chantiers, pa, prevision, selection, myhordesObserved, residences };
 }
 
 for (const field of document.querySelectorAll('.field')) {
@@ -1783,7 +1912,362 @@ for (const field of document.querySelectorAll('.field')) {
   const input = field.querySelector(':scope > input[id], :scope > select[id]');
   if (label && input && !label.htmlFor) label.htmlFor = input.id;
 }
-load();refreshProfileSelect();loadProfile();
+function activeProfileCookie() {
+  const part = document.cookie.split('; ').find(item => item.startsWith('jarpen_ville='));
+  try { return part ? decodeURIComponent(part.slice('jarpen_ville='.length)) : ''; }
+  catch { return ''; }
+}
+
+function restoreActiveProfile() {
+  const id = activeProfileCookie();
+  if (getProfile(id)) currentProfile = id;
+}
+
+function saveActiveProfile() {
+  const maxAge = currentProfile ? 30 * 24 * 3600 : 0;
+  document.cookie = `jarpen_ville=${encodeURIComponent(currentProfile ?? '')}; Path=/; Max-Age=${maxAge}; SameSite=Strict${location.protocol === 'https:' ? '; Secure' : ''}`;
+}
+
+async function restoreMyHordesSession() {
+  if (!['http:', 'https:'].includes(location.protocol) || location.hostname.endsWith('.github.io')) return;
+  try {
+    const response = await fetch('/api/myhordes/session');
+    const session = response.ok ? await response.json() : null;
+    if (session?.connected) {
+      myhConnected = true;
+      myhForm.hidden = true;
+      myhRefresh.hidden = false;
+      myhLogout.hidden = false;
+      myhOpen.textContent = 'Session MyHordes';
+    }
+  } catch {
+    // The local register still opens when the API server is unavailable.
+  }
+}
+
+function houseRegistry() {
+  const day = getDayData(currentProfile, currentDay);
+  const homes = Array.isArray(day.residences) ? day.residences : [];
+  const plans = Array.isArray(day.residencePlans) ? day.residencePlans : [];
+  const scope = String(getProfile(currentProfile)?.myhordesTownId ?? currentProfile);
+  return (!day.residencesEdited && MAISONS.recover(scope, currentDay, homes)) || { homes, plans };
+}
+
+function saveHouseRegistry(homes, plans) {
+  setDayData(currentProfile, currentDay, { residences: homes, residencePlans: plans, residencesEdited: true });
+  const scope = String(getProfile(currentProfile)?.myhordesTownId ?? currentProfile);
+  const held = MAISONS.write(scope, currentDay, homes, plans);
+  document.getElementById('residencesStatus').textContent = held
+    ? 'Modifications enregistrées pour le jour ' + currentDay + '.'
+    : 'La copie dans le cookie est indisponible. Les modifications restent enregistrées dans le profil.';
+}
+
+function helpFor(host, text) {
+  const chip = document.createElement('span');
+  chip.className = 'field-help';
+  const trigger = document.createElement('button');
+  trigger.className = 'field-help-trigger';
+  trigger.type = 'button';
+  trigger.textContent = '?';
+  trigger.setAttribute('aria-label', 'Aide : ' + text);
+  const popup = document.createElement('span');
+  popup.className = 'field-help-popup';
+  popup.textContent = text;
+  popup.setAttribute('aria-hidden', 'true');
+  chip.append(trigger, popup);
+  host.after(chip);
+}
+
+function renderDefenseReading(observed) {
+  const reading = document.getElementById('defenseReleve');
+  reading.hidden = observed?.total === undefined;
+  reading.replaceChildren();
+  if (reading.hidden) return;
+  for (const [label, value] of Object.entries({
+    'Total relevé': observed.total, 'Base': observed.base, 'Chantiers': observed.build,
+    'Maisons': observed.houses, 'Défense des gardiens': observed.guardianDefense,
+    'Objets de défense': observed.items, 'Âmes purifiées': observed.souls
+  })) {
+    if (value === undefined) continue;
+    const block = document.createElement('div');
+    const title = document.createElement('dt');
+    const number = document.createElement('dd');
+    title.textContent = label;
+    number.textContent = value;
+    block.append(title, number);
+    reading.append(block);
+  }
+}
+
+function renderResidenceWorkbench(openId) {
+  const { homes } = houseRegistry();
+  const section = document.getElementById('residencesSection');
+  const list = document.getElementById('residencesList');
+  section.hidden = !homes.length;
+  list.replaceChildren();
+  const search = MH.name(document.getElementById('residencesSearch').value);
+  for (const home of [...homes].sort((a,b) => a.name.localeCompare(b.name, 'fr'))) {
+    const row = document.createElement('details');
+    row.className = 'residence-row';
+    row.open = openId === home.id;
+    row.hidden = !MH.name(home.name).includes(search);
+    const summary = document.createElement('summary');
+    const name = document.createElement('strong');
+    const level = document.createElement('span');
+    name.textContent = home.name;
+    level.textContent = home.level == null ? 'Niveau à renseigner' : MAISONS.niveaux[home.level] + ' · Niv. ' + home.level;
+    summary.append(name, level);
+    row.append(summary);
+    const form = document.createElement('div');
+    form.className = 'residence-fields';
+    for (const [key, spec] of Object.entries({ level: { label: 'Niveau de la maison', max: 8 }, ...MAISONS.extensions })) {
+      const field = document.createElement('div');
+      field.className = 'field';
+      const label = document.createElement('label');
+      const control = document.createElement('select');
+      control.id = 'residence-' + home.id + '-' + key;
+      control.setAttribute('aria-label', spec.label + ' de ' + home.name);
+      label.htmlFor = control.id;
+      label.textContent = spec.label;
+      const current = key === 'level' ? home.level : home.extensions?.[key];
+      const choices = [['', 'Inconnu'], ...Array.from({ length: spec.max + 1 }, (_, index) => [
+        index, key === 'level' ? index + ' · ' + MAISONS.niveaux[index] :
+          spec.max === 1 ? (index ? 'Installé' : 'Absent') : 'Niveau ' + index
+      ])];
+      for (const [option, text] of choices) control.add(new Option(text, option, false, (current ?? '') === option));
+      control.addEventListener('change', () => {
+        const { homes: saved, plans } = houseRegistry();
+        const value = MAISONS.value(control.value, spec.max);
+        const updated = saved.map(item => item.id !== home.id ? item : key === 'level' ? { ...item, level: value } :
+          { ...item, extensions: { ...item.extensions, [key]: value } });
+        saveHouseRegistry(updated, plans);
+        level.textContent = key === 'level' ? (value == null ? 'Niveau à renseigner' : MAISONS.niveaux[value] + ' · Niv. ' + value) : level.textContent;
+        updateMaisonsTotal();renderNamedPlans();updateAmelSummary();
+      });
+      field.append(label, control);
+      if (key === 'level') helpFor(label, 'Niveau repéré à partir de la défense de base publiée par MyHordes. Tu peux le corriger ici.');
+      else helpFor(label, 'Indique le niveau déjà installé. Choisis Inconnu si tu ne peux pas le vérifier.');
+      form.append(field);
+    }
+    const done = document.createElement('label');
+    done.className = 'checkbox-row';
+    const mark = document.createElement('input');
+    mark.type = 'checkbox';
+    mark.checked = home.done?.includes('level') ?? false;
+    mark.setAttribute('aria-label', 'Niveau déjà amélioré aujourd’hui pour ' + home.name);
+    done.append(mark, ' Niveau déjà amélioré aujourd’hui');
+    mark.addEventListener('change', () => {
+      const { homes: saved, plans } = houseRegistry();
+      const updated = saved.map(item => item.id === home.id ? {
+        ...item, done: mark.checked ? [...new Set([...(item.done ?? []), 'level'])] : (item.done ?? []).filter(key => key !== 'level')
+      } : item);
+      saveHouseRegistry(updated, plans);
+      renderNamedPlans();updateAmelSummary();
+    });
+    row.append(form,done);
+    list.append(row);
+  }
+  renderNamedPlans();
+}
+
+function namedPlanForecast() {
+  const { homes, plans } = houseRegistry();
+  const results = [];
+  let gain = 0, pa = 0, costsMissing = false;
+  for (const plan of plans) {
+    const home = homes.find(item => item.id === plan.id);
+    if (!home || home.done?.includes(plan.kind)) continue;
+    const current = plan.kind === 'level' ? home.level : home.extensions?.[plan.kind];
+    if (current !== plan.from || plan.to !== plan.from + 1) continue;
+    let points = 0, cost = plan.ap;
+    if (plan.kind === 'level') {
+      const stats = calcAmelStats({niveauActuel: plan.from, quantite: 1});
+      points = stats.gainBrut;
+      cost = stats.paTotal;
+      results.push({ home, plan, points, cost, resources: stats.res });
+    } else {
+      points = MAISONS.defenseFromExtensions({ extensions: { ...home.extensions, [plan.kind]: plan.to } }) -
+        MAISONS.defenseFromExtensions(home);
+      results.push({ home, plan, points, cost, resources: [] });
+      if (cost == null) costsMissing = true;
+    }
+    gain += points;
+    pa += cost ?? 0;
+  }
+  return { results, gain, pa, costsMissing };
+}
+
+function renderNamedPlans() {
+  const { homes, plans } = houseRegistry();
+  const citizen = document.getElementById('namedCitizen');
+  const selectedCitizen = citizen.value;
+  const action = document.getElementById('namedUpgrade');
+  const selectedAction = action.value;
+  const add = document.getElementById('namedAdd');
+  document.getElementById('namedPlansSection').hidden = !homes.length;
+  citizen.replaceChildren(new Option('Choisir un pseudo', ''));
+  for (const home of [...homes].sort((a,b) => a.name.localeCompare(b.name, 'fr'))) {
+    const option = new Option(home.name, home.id);
+    option.disabled = MAISONS.actions(home, plans).every(item => item.reason);
+    if (option.disabled) option.textContent += ' · aucune amélioration sélectionnable';
+    citizen.add(option);
+  }
+  citizen.value = homes.some(home => home.id === selectedCitizen) ? selectedCitizen : '';
+  action.replaceChildren(new Option('Choisir une amélioration', ''));
+  const home = homes.find(item => item.id === citizen.value);
+  for (const item of home ? MAISONS.actions(home, plans) : []) {
+    const option = new Option(item.label + (item.reason ? ' · ' + item.reason : ' · ' + item.current + ' → ' + item.target), item.kind);
+    option.disabled = Boolean(item.reason);
+    action.add(option);
+  }
+  action.value = [...action.options].some(option => option.value === selectedAction && !option.disabled) ? selectedAction : '';
+  action.disabled = !home;
+  add.disabled = !action.value;
+  const list = document.getElementById('namedPlans');
+  list.replaceChildren();
+  const pending = namedPlanForecast().results;
+  for (const plan of plans) {
+    const owner = homes.find(item => item.id === plan.id);
+    if (!owner) continue;
+    const row = document.createElement('div');
+    row.className = 'named-plan';
+    const heading = document.createElement('strong');
+    const stats = pending.find(item => item.plan === plan) ?? pending.find(item => item.plan.id === plan.id && item.plan.kind === plan.kind);
+    const done = owner.done?.includes(plan.kind) ||
+      (plan.kind === 'level' ? owner.level >= plan.to : owner.extensions?.[plan.kind] >= plan.to);
+    heading.textContent = owner.name + ' · ' + (MAISONS.labels[plan.kind] ?? plan.kind) + ' ' + plan.from + ' → ' + plan.to;
+    const note = document.createElement('span');
+    note.textContent = stats ? '+' + stats.points + ' défense brute' : done ? 'Terminé' : 'À revoir après mise à jour du niveau';
+    row.append(heading,note);
+    if (stats && plan.kind !== 'level') {
+      const field = document.createElement('label');
+      field.className = 'field';
+      field.textContent = 'Coût de l’extension (PA ou PC)';
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.min = 0;
+      input.placeholder = 'À vérifier en jeu';
+      input.value = plan.ap ?? '';
+      input.setAttribute('aria-label', 'Coût de ' + MAISONS.labels[plan.kind] + ' pour ' + owner.name);
+      input.addEventListener('change', () => {
+        const { homes: saved, plans: existing } = houseRegistry();
+        saveHouseRegistry(saved, existing.map(item => item.id === plan.id && item.kind === plan.kind ?
+          { ...item, ap: MAISONS.value(input.value, 999) } : item));
+        updateAmelSummary();
+      });
+      field.append(input);
+      row.append(field);
+    }
+    const controls = document.createElement('div');
+    controls.className = 'named-plan-actions';
+    if (stats) {
+      const finish = document.createElement('button');
+      finish.type = 'button';
+      finish.className = 'small-btn';
+      finish.textContent = 'Marquer réalisé';
+      finish.addEventListener('click', () => {
+        const { homes: saved, plans: existing } = houseRegistry();
+        const nextHomes = saved.map(item => {
+          if (item.id !== plan.id) return item;
+          const updated = { ...item, done: [...new Set([...(item.done ?? []), plan.kind])] };
+          if (plan.kind === 'level') updated.level = plan.to;
+          else updated.extensions = { ...item.extensions, [plan.kind]: plan.to };
+          return updated;
+        });
+        saveHouseRegistry(nextHomes, existing);
+        document.getElementById('namedPlanStatus').textContent = 'Réalisation enregistrée dans Jarpen.';
+        renderResidenceWorkbench();updateMaisonsTotal();updateAmelSummary();
+      });
+      controls.append(finish);
+    }
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'small-btn';
+    remove.textContent = 'Retirer du plan';
+    remove.addEventListener('click', () => {
+      const { homes: saved, plans: existing } = houseRegistry();
+      saveHouseRegistry(saved, existing.filter(item => item.id !== plan.id || item.kind !== plan.kind));
+      renderNamedPlans();updateAmelSummary();
+    });
+    controls.append(remove);
+    row.append(controls);
+    list.append(row);
+  }
+}
+
+document.getElementById('residencesSearch').addEventListener('input', () => renderResidenceWorkbench());
+document.getElementById('namedCitizen').addEventListener('change', renderNamedPlans);
+document.getElementById('namedUpgrade').addEventListener('change', event => {
+  document.getElementById('namedAdd').disabled = !event.target.value;
+});
+document.getElementById('namedAdd').addEventListener('click', () => {
+  const { homes, plans } = houseRegistry();
+  const home = homes.find(item => item.id === document.getElementById('namedCitizen').value);
+  const key = document.getElementById('namedUpgrade').value;
+  const action = home && MAISONS.actions(home, plans).find(item => item.kind === key);
+  if (!action || action.reason) return;
+  saveHouseRegistry(homes, [...plans, { id: home.id, kind: key, from: action.current, to: action.target }]);
+  document.getElementById('namedPlanStatus').textContent = 'Amélioration ajoutée pour ' + home.name + '.';
+  renderNamedPlans();updateAmelSummary();
+});
+
+const fieldHelpText = {
+  estimMin: 'Borne basse de la tour de guet. Laisse vide si elle n’est pas connue.',
+  estim: 'Borne haute de l’attaque du jour. Actualiser renseigne ce nombre si la tour de guet le fournit.',
+  risque: 'Part de l’écart entre estimation basse et haute à retrancher. À 0 %, Jarpen retient le haut de la fourchette.',
+  estimAvecAmes: 'Coche pour une estimation affichée en jeu : elle inclut déjà les âmes rouges.',
+  amesRouges: 'Compte de toutes les âmes rouges en circulation pour une estimation brute.',
+  plafondAmes: 'Plafond du bonus d’attaque des âmes rouges. La valeur standard est 20 %.',
+  defHab: 'Repère pour la protection individuelle. Il n’est pas soustrait à l’attaque de la ville.',
+  defChantiers: 'Défense actuelle des chantiers, bonus déjà acquis inclus.',
+  nbOD: 'Quantité d’objets de défense déjà en banque avant le multiplicateur FDD.',
+  nbODPrevus: 'Objets de défense supplémentaires que vous pensez déposer avant la nuit.',
+  nbGardiens: 'Gardiens attendus en ville lors de l’attaque, à raison de 5 points chacun.',
+  defBase: 'Défense intrinsèque de la ville avant les bonus.',
+  defAmes: 'Contribution des âmes purifiées. En mode XML, sa valeur actuelle est comprise dans le total et ce champ sert à ajouter un supplément.',
+  maisonsApi: 'Garde le total MyHordes ou décoche pour simuler à partir de la liste des maisons.',
+  nbRenforts: 'Points supplémentaires à ajouter à la somme du tableau avant le facteur du Quartier Circulaire.',
+  reacteurActif: 'Active une perte hypothétique pour simuler un scénario défavorable.',
+  reacteurPerte: 'Défense brute à retrancher dans le scénario de perte.',
+  voteSoir: 'Chantier que tu prévois de voir amélioré au vote de ce soir.',
+  voteNiveau: 'Jarpen prend le prochain niveau, soit une amélioration pour cette nuit.',
+  pa_nbOuvriers: 'Citoyens qui consacreront des PA aux travaux selon votre organisation.',
+  pa_ouvrierBudget: 'Budget prévisionnel de PA par ouvrier avant les bonus cochés.',
+  pa_nbTechs: 'Techniciens prévus pour le travail en ville.',
+  pa_techBudget: 'Budget de PA prévu par technicien.',
+  pa_b7: 'Ajoute 1 PA par ouvrier si votre organisation inclut ce bonus.',
+  pa_pdo: 'Ajoute 1 PA par ouvrier selon votre hypothèse de PDO.',
+  pa_cs1: 'Nombre d’utilisations prévues des coins sieste de niveau 1.',
+  pa_cs2: 'Nombre d’utilisations prévues des coins sieste de niveau 2.',
+  pa_drogues: 'Citoyens éligibles à la guitare qui sont drogués ou alcoolisés.',
+  pa_consommables: 'Somme des PA que l’équipe prévoit de gagner avec les consommables.',
+  pa_nbCitoyens: 'Nombre de citoyens présents en ville pour estimer les bonus collectifs.',
+  pa_guitareParticipants: 'Citoyens sous leur maximum de PA qui bénéficieront de la guitare.',
+  pa_guitare: 'Prévoit l’utilisation d’une guitare en ville.',
+  pa_des: 'Intègre le gain moyen des dés, 1 PA dans 36 cas sur 216.',
+  pa_cartes: 'Intègre le gain moyen des cartes, 1 PA dans 6 cas sur 54.',
+  pa_porte: 'Réserve 1 PA pour une manœuvre de porte.',
+  pa_rab: 'PA que les expéditions prévoient de rendre disponibles pour les travaux.',
+  pa_erreur: 'Réserve une part du budget pour les imprévus.',
+  sel_scie: 'Réduit de 1 PA le coût estimé de chaque transformation.',
+  sel_manufacture: 'Réduit de 1 PA le coût estimé de chaque transformation.',
+  sel_available: 'Filtre les lignes dont les prérequis sont confirmés ou estimés remplis.',
+  namedCitizen: 'Choisis le pseudo du citoyen dont tu veux planifier les travaux.',
+  namedUpgrade: 'Un niveau inconnu doit être renseigné dans Prévision défense. Une action réalisée ou déjà prévue apparaît en gris.',
+  residencesSearch: 'Filtre les maisons du jour par pseudo.',
+  profileSelect: 'Sélectionne le profil local de la ville que tu veux préparer.',
+  newProfileName: 'Donne un nom à la ville pour la retrouver dans la barre du haut.',
+  importJson: 'Colle le contenu du fichier JSON exporté depuis Jarpen.',
+  myhUserkey: 'Colle l’ID externe pour les apps de ton profil MyHordes. Le cookie de session garde la connexion trente jours.',
+  selSearch: 'Tape un nom pour chercher dans l’arbre. La profondeur indique le niveau de dépendance.'
+};
+
+for (const [id, text] of Object.entries(fieldHelpText)) {
+  const input = document.getElementById(id);
+  if (input) helpFor(input.labels?.[0] ?? input, text);
+}
+
+load();restoreActiveProfile();refreshProfileSelect();loadProfile();
 
 const myhDialog = document.getElementById('myhDialog');
 const myhForm = document.getElementById('myhForm');
@@ -1796,7 +2280,7 @@ const myhRefresh = document.getElementById('myhRefresh');
 const myhOpen = document.getElementById('myhOpen');
 const myhLogout = document.getElementById('myhLogout');
 const myhSubmit = myhForm.querySelector('button[type="submit"]');
-let myhSession;
+let myhConnected = false;
 let myhDownloadUrl;
 
 myhOpen.addEventListener('click', () => myhDialog.showModal());
@@ -1808,10 +2292,19 @@ myhForm.addEventListener('submit', event => {
   syncMyHordes(userkey);
 });
 myhRefresh.addEventListener('click', () => {
-  if (myhSession) syncMyHordes(myhSession.userkey);
+  if (myhConnected) syncMyHordes();
 });
-myhLogout.addEventListener('click', () => {
-  myhSession = undefined;
+myhLogout.addEventListener('click', async () => {
+  try {
+    const response = await fetch('/api/myhordes/session', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }
+    });
+    if (!response.ok) throw new Error();
+  } catch {
+    myhMessage('Le serveur Jarpen n’a pas confirmé la déconnexion.');
+    return;
+  }
+  myhConnected = false;
   myhForm.hidden = false;
   myhRefresh.hidden = true;
   myhLogout.hidden = true;
@@ -1865,7 +2358,7 @@ function readMyHordesXml(xml) {
 }
 
 async function syncMyHordes(userkey) {
-  if (!userkey || myhSubmit.disabled) return;
+  if ((!userkey && !myhConnected) || myhSubmit.disabled) return;
   if (location.protocol === 'file:' || location.hostname.endsWith('.github.io')) {
     myhMessage('Ouvre Jarpen depuis le serveur Node pour te connecter.');
     return;
@@ -1877,7 +2370,7 @@ async function syncMyHordes(userkey) {
     const response = await fetch('/api/myhordes/ville', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userkey })
+      body: JSON.stringify(userkey ? { userkey } : {})
     });
     failureMessage = response.ok
       ? 'Le serveur Jarpen a renvoyé une réponse illisible. Redémarre Jarpen depuis le dossier de la dernière version.'
@@ -1901,6 +2394,14 @@ async function syncMyHordes(userkey) {
       nightly_attack: 'MyHordes traite l’attaque nocturne. Réessaie plus tard.',
       rate_limit_reached: 'MyHordes limite les requêtes. Réessaie dans quelques instants.'
     };
+    if (['missing_key', 'invalid_userkey', 'user_not_found'].includes(result?.error) && !userkey) {
+      myhConnected = false;
+      myhForm.hidden = false;
+      myhRefresh.hidden = true;
+      myhLogout.hidden = true;
+      myhOpen.textContent = 'Connexion MyHordes';
+      if (!myhDialog.open) myhDialog.showModal();
+    }
     if (!response.ok || result?.error) {
       myhMessage(Object.prototype.hasOwnProperty.call(errors, result?.error) ? errors[result.error] :
         result?.error || 'MyHordes n’a pas pu récupérer cette ville.');
@@ -1921,11 +2422,13 @@ async function syncMyHordes(userkey) {
     const match = linked || (sameName.length === 1 ? sameName[0] : undefined);
     const id = match?.[0] ?? ('p_myhordes_' + town.id);
     const previous = match?.[1] ?? { name: town.city.name, days: {} };
-    const previousDay = previous.days?.[town.days] ??
-      { chantiers: previous.days?.[town.days - 1]?.chantiers };
+    const priorKey = Object.keys(previous.days ?? {}).map(Number).filter(day => day < town.days).sort((a,b) => b-a)[0];
+    const priorDay = previous.days?.[priorKey];
+    const previousDay = previous.days?.[town.days] ?? { chantiers: priorDay?.chantiers,
+      selection: { confirmed: priorDay?.selection?.confirmed ?? [] } };
     const profile = {
       ...previous, myhordesTownId: town.id, lastDay: town.days,
-      days: { ...previous.days, [town.days]: autoFillDay(previousDay, MH.read(town)) },
+      days: { ...previous.days, [town.days]: autoFillDay(previousDay, MH.read(town), priorDay) },
       myhordes: { fetchedAt: new Date().toISOString(), town }
     };
     const updated = { ...data, profiles: { ...data.profiles, [id]: profile } };
@@ -1945,7 +2448,7 @@ async function syncMyHordes(userkey) {
     const downloadUrl = URL.createObjectURL(new Blob([formatted], { type: 'application/json' }));
     if (myhDownloadUrl) URL.revokeObjectURL(myhDownloadUrl);
     myhDownloadUrl = downloadUrl;
-    myhSession = { userkey };
+    myhConnected = true;
     myhForm.hidden = true;
     myhRefresh.hidden = false;
     myhLogout.hidden = false;
@@ -1955,13 +2458,14 @@ async function syncMyHordes(userkey) {
     myhJson.textContent = formatted;
     myhResult.hidden = false;
     myhMessage(town.city.name + ' · Jour ' + town.days + ' · Sauvegarde actualisée');
-    myhDialog.close();
+    if (myhDialog.open) myhDialog.close();
   } catch {
     myhMessage(failureMessage);
   } finally {
     myhSubmit.disabled = myhRefresh.disabled = myhLogout.disabled = false;
   }
 }
+restoreMyHordesSession();
 </script>
 </body>
 </html>

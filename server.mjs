@@ -5,6 +5,9 @@ const pages = new Map(await Promise.all([
   ['/', 'index.html', 'text/html; charset=utf-8'],
   ['/jarpen.css', 'jarpen.css', 'text/css; charset=utf-8'],
   ['/myhordes.js', 'myhordes.js', 'text/javascript; charset=utf-8'],
+  ['/maisons.js', 'maisons.js', 'text/javascript; charset=utf-8'],
+  ['/catalogue.js', 'catalogue.js', 'text/javascript; charset=utf-8'],
+  ['/sainte-table.gif', 'sainte-table.gif', 'image/gif'],
   ['/saintetable.webp', 'saintetable.webp', 'image/webp']
 ].map(async ([route, file, type]) => [route, { type, body: await readFile(new URL(file, import.meta.url)) }])));
 const port = Number(process.env.PORT ?? 8787);
@@ -18,8 +21,25 @@ const fields = [
   'citizens.fields(id,name,job,out,dead,hero,baseDef),cadavers.fields(),expeditions,zones.fields(x,y,nvt,exc,tag,danger,details,items,building)'
 ].join(',');
 
-function json(response, status, data) {
-  response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+const cookieName = 'jarpen_userkey';
+const cookiePath = '/api/myhordes';
+const secureCookie = origin.startsWith('https:') ? '; Secure' : '';
+
+function sessionCookie(value, seconds) {
+  return `${cookieName}=${encodeURIComponent(value)}; Path=${cookiePath}; HttpOnly; SameSite=Strict; Max-Age=${seconds}${secureCookie}`;
+}
+
+function savedKey(request) {
+  const part = request.headers.cookie?.split(';').map(value => value.trim())
+    .find(value => value.startsWith(cookieName + '='));
+  try { return part ? decodeURIComponent(part.slice(cookieName.length + 1)) : ''; }
+  catch { return ''; }
+}
+
+function json(response, status, data, setCookie) {
+  const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
+  if (setCookie) headers['Set-Cookie'] = setCookie;
+  response.writeHead(status, headers);
   response.end(JSON.stringify(data));
 }
 
@@ -30,13 +50,22 @@ createServer(async (request, response) => {
     response.end(page.body);
     return;
   }
-  if (request.method !== 'POST' || request.url !== '/api/myhordes/ville') {
+  if (request.method === 'GET' && request.url === '/api/myhordes/session') {
+    json(response, 200, { connected: Boolean(savedKey(request)) });
+    return;
+  }
+  if (request.method !== 'POST' || !['/api/myhordes/ville', '/api/myhordes/session'].includes(request.url)) {
     json(response, 404, { error: 'Route introuvable.' });
     return;
   }
   if (request.headers.origin !== origin ||
       request.headers['content-type'] !== 'application/json') {
     json(response, 403, { error: 'Ouvre Jarpen à ' + origin + ' pour utiliser cette fonction.' });
+    return;
+  }
+
+  if (request.url === '/api/myhordes/session') {
+    json(response, 200, { connected: false }, sessionCookie('', 0));
     return;
   }
 
@@ -56,9 +85,10 @@ createServer(async (request, response) => {
     return;
   }
 
-  const userkey = typeof input?.userkey === 'string' ? input.userkey.trim() : '';
+  const enteredKey = typeof input?.userkey === 'string' ? input.userkey.trim() : '';
+  const userkey = enteredKey || savedKey(request);
   if (!userkey || userkey.length > 256) {
-    json(response, 400, { error: 'Renseigne ta userkey MyHordes.' });
+    json(response, 401, { error: 'missing_key' });
     return;
   }
 
@@ -70,7 +100,11 @@ createServer(async (request, response) => {
         json(response, 502, { error: 'MyHordes n’a pas renvoyé le flux XML de la ville.' });
         return;
       }
-      json(response, 200, { townXml: await feed.text() });
+      const townXml = await feed.text();
+      // The public feed returns errors with HTTP 200. Only keep a credential after a city response.
+      const hasCity = /<headers(?:\s[^>]*)?>[\s\S]*?<game(?:\s[^>]*)?\bid="\d+"/.test(townXml)
+        && /<data(?:\s[^>]*)?>[\s\S]*?<city(?:\s|>)/.test(townXml);
+      json(response, 200, { townXml }, hasCity ? sessionCookie(userkey, 30 * 24 * 3600) : undefined);
       return;
     }
 
@@ -87,7 +121,9 @@ createServer(async (request, response) => {
     }
     const townResponse = await myhordes('json/map', { mapId, userkey, appkey, fields }, signal);
     const town = await townResponse.json();
-    json(response, 200, town.error ? town : { player: { name: player.name }, town });
+    const valid = !town.error && town.city?.name;
+    json(response, 200, town.error ? town : { player: { name: player.name }, town },
+      valid ? sessionCookie(userkey, 30 * 24 * 3600) : undefined);
   } catch (error) {
     json(response, error.status ?? 502, {
       error: error.status ? error.message : error.name === 'TimeoutError'
