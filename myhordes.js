@@ -1,0 +1,134 @@
+'use strict';
+
+const MH = (() => {
+  const keys = {
+    grandFosse: ['small_gather', 'grand fosse'],
+    murailleEvo: ['item_home_def', 'muraille evolutive'],
+    tourelles: ['item_tube', 'aqua tourelles', 'tourelles a eau'],
+    lanceGrenade: ['item_boomfruit', 'lance grenades', 'lance grenade'],
+    fdd: ['item_meca_parts', 'fixation de defense'],
+    ad: ['item_shield', 'ajustement defensif'],
+    qc: ['small_strategy', 'quartier circulaire'],
+    hf: ['small_city_up', 'habitations fortifiees'],
+    spa: ['item_soul_blue_static', 'source purificatrice'],
+    scie: ['small_saw', 'scie'],
+    manu: ['small_factory', 'manufacture'],
+    pu: ['plan d urbanisme'],
+    workshop: ['small_refine', 'atelier'],
+    portal: ['small_door_closed', 'portail'],
+    reactor: ['reacteur', 'reacteur nucleaire']
+  };
+
+  function name(value) {
+    return String(typeof value === 'object' && value !== null ? value.fr ?? '' : value ?? '')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+  function icon(value) {
+    return String(value ?? '').split(/[?#]/)[0].split('/').pop().replace(/\.[^.]*$/, '');
+  }
+  function number(value) {
+    if (value === undefined || value === null || value === '') return undefined;
+    const result = Number(value);
+    return Number.isFinite(result) ? result : undefined;
+  }
+  function flag(value) {
+    return value === true || value === 1 || value === '1' || value === 'true';
+  }
+
+  const observedTowns = new WeakMap();
+
+  function read(town) {
+    if (observedTowns.has(town)) return observedTowns.get(town);
+    const xml = town.source === 'MyHordes XML v2';
+    const root = town.data?.children ?? {};
+    const children = (node, key) => node?.children?.[key]?.map(item => item.attributes);
+    const cityNode = root.city?.[0];
+    const city = xml ? cityNode?.attributes ?? {} : town.city;
+    const defense = xml ? children(cityNode, 'defense')?.[0] ?? {} : city.defense ?? {};
+    const buildings = xml ? children(cityNode, 'building') : city.buildings;
+    const upgrades = xml ? children(root.upgrades?.[0], 'up') : city.upgrades?.list;
+    const citizens = xml ? children(root.citizens?.[0], 'citizen') : town.citizens;
+    const bank = xml ? children(root.bank?.[0], 'item') : city.bank;
+    const estimation = xml
+      ? children(root.estimations?.[0], 'e')?.find(row => Number(row.day) === town.days)
+      : city.estimations;
+    const levels = {};
+    let special = {};
+    if (Array.isArray(buildings)) {
+      const completed = buildings.map(building => ({
+        ...building, level: number(building.hasLevels) ??
+          number(upgrades?.find(up => String(up.buildingId) === String(building.id))?.level) ?? 0
+      }));
+      for (const [id, aliases] of Object.entries(keys)) {
+        const entry = completed.find(building => aliases.includes(icon(building.img ?? building.icon)) ||
+          aliases.includes(name(building.name)));
+        levels[id] = entry ? 1 + entry.level : 0;
+      }
+      special = {
+        workshop: Math.max(0, levels.workshop - 1), portal: Math.max(0, levels.portal - 1),
+        reactor: levels.reactor > 0
+      };
+      for (const id of Object.keys(special)) delete levels[id];
+    }
+    const inTown = Array.isArray(citizens) && citizens.every(c => c.out !== undefined && c.out !== null)
+      ? citizens.filter(c => !flag(c.dead) && !flag(c.out))
+      : undefined;
+    const job = citizen => name(typeof citizen.job === 'object' && citizen.job !== null
+      ? citizen.job.uid ?? citizen.job.name : citizen.job);
+    const technician = citizen => ['tech', 'technician', 'technicien'].includes(job(citizen));
+    const residents = Array.isArray(citizens) ? citizens.filter(citizen => !flag(citizen.dead)) : undefined;
+    const housing = residents?.length && residents.every(c =>
+      number(c.baseDef) !== undefined && c.hero != null && c.job != null)
+      ? residents.map(c => ({ base: number(c.baseDef), hero: flag(c.hero),
+        guardian: ['shield', 'guardian', 'gardien'].includes(job(c)) }))
+      : undefined;
+    const bankHas = key => bank?.some(item =>
+      (icon(item.img) === 'item_' + key || item.uid === key) && !flag(item.broken) && Number(item.count) > 0);
+    const baseBuildings = number(defense.buildings);
+    const buildingUpgrades = number(defense.upgrades);
+    const guardianDefense = number(xml ? defense.citizen_guardians : defense.citizenGuardians);
+    const observed = {
+      levels, special, buildings, bank, housing,
+      builtNames: Array.isArray(buildings) ? buildings.map(building => name(building.name)) : undefined,
+      redSoulsInBank: bank?.reduce((sum, item) => sum + (
+        icon(item.img) === 'item_soul_red' || item.uid === 'soul_red' || name(item.name) === 'ame rouge'
+          ? Number(item.count) || 0 : 0), 0),
+      chantiers: xml ? undefined : city.chantiers,
+      max: number(estimation?.max), min: number(estimation?.min), maxed: flag(estimation?.maxed),
+      total: number(defense.total), houses: number(xml ? defense.citizen_homes : defense.citizenHomes),
+      build: baseBuildings !== undefined ? baseBuildings + (buildingUpgrades ?? 0) : undefined,
+      base: number(defense.base), items: number(defense.items), itemFactor: number(defense.itemsMul),
+      souls: number(defense.souls), guardians: number(defense.guardiansInfos?.gardians) ??
+        (guardianDefense === undefined ? undefined : guardianDefense / 5),
+      guardianDefense, water: number(city.water),
+      door: city.door == null ? undefined : flag(city.door), devastated: flag(city.devast),
+      pAs: {
+        nbCitoyens: inTown?.length,
+        nbTechs: inTown?.every(c => c.job != null) ? inTown.filter(technician).length : undefined,
+        guitare: bankHas('guitar'), des: bankHas('dice'), cartes: bankHas('cards')
+      }
+    };
+    observedTowns.set(town, observed);
+    return observed;
+  }
+
+  const scale = level => [1, 1.10, 1.11, 1.12, 1.13][level] ?? 1;
+  const itemScale = level => [1, 1.5, 2, 2.5, 3][level] ?? 1;
+  const worksRatio = level => level === 5 ? .65 : level === 4 ? .75 : 1 - Math.min(.06 * level, .28);
+  const constructionPA = (total, already, workshop) => Math.max(0, Math.round(total * worksRatio(workshop)) - already);
+  const houseContribution = (total, circular) => Math.floor(total * (circular ? .8 : .4));
+
+  function forecast(p) {
+    const lower = Math.min(p.max, p.min ?? p.max);
+    const target = Math.round(p.max - (p.max - lower) * Math.max(0, Math.min(1, p.margin)));
+    const attack = Math.round(target * Math.min(Math.max(1, p.soulCap),
+      1 + (p.purifierLevel >= 2 ? .02 : .04) * p.redSouls));
+    const raw = Math.max(0, p.base + p.buildings + p.items + p.guards + p.houses + p.other + p.souls - p.reactorLoss);
+    const defense = p.devastated ? 0 : Math.round(raw * p.scale);
+    const overflow = p.open ? attack : Math.max(0, attack - defense);
+    const required = Math.max(0, Math.ceil((attack - .5) / p.scale - 1e-9) - raw);
+    return { attack, raw, defense, overflow, required: p.open || p.devastated ? null : Math.ceil(required) };
+  }
+
+  return { read, name, icon, number, flag, scale, itemScale, constructionPA, houseContribution, forecast };
+})();

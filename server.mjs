@@ -1,7 +1,12 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 
-const html = await readFile(new URL('./index.html', import.meta.url));
+const pages = new Map(await Promise.all([
+  ['/', 'index.html', 'text/html; charset=utf-8'],
+  ['/jarpen.css', 'jarpen.css', 'text/css; charset=utf-8'],
+  ['/myhordes.js', 'myhordes.js', 'text/javascript; charset=utf-8'],
+  ['/saintetable.webp', 'saintetable.webp', 'image/webp']
+].map(async ([route, file, type]) => [route, { type, body: await readFile(new URL(file, import.meta.url)) }])));
 const port = Number(process.env.PORT ?? 8787);
 const origin = new URL(process.env.JARPEN_ORIGIN ?? `http://127.0.0.1:${port}`).origin;
 const bindAddress = process.env.JARPEN_HOST ?? '127.0.0.1';
@@ -9,8 +14,8 @@ const appkey = process.env.MYHORDES_APP_KEY?.trim();
 const endpoint = 'https://myhordes.eu/api/x/';
 const fields = [
   'id,date,days,season,phase,language,hei,wid,bonusPts,conspiracy,custom,guide,shaman,cata',
-  'city.fields(name,water,x,y,door,chaos,hard,type,devast,buildings.fields(id,icon,name,desc,pa,paCurrent,life,maxLife,votes,breakable,def,hasUpgrade,rarity,rarityCurrent,difficulty,order,temporary,parent,resources,resourcesCurrent,actions,hasLevels),chantiers.fields(id,icon,name,desc,pa,paCurrent,life,maxLife,votes,breakable,def,hasUpgrade,rarity,rarityCurrent,difficulty,order,temporary,parent,resources,resourcesCurrent,actions,hasLevels),news,defense,upgrades,estimations,estimationsNext,bank)',
-  'citizens,cadavers.fields(),expeditions,zones.fields(x,y,nvt,exc,tag,danger,details,items,building)'
+  'city.fields(name,water,x,y,door,chaos,hard,type,devast,buildings.fields(id,icon,name,desc,pa,paCurrent,life,maxLife,votes,breakable,def,hasUpgrade,rarity,rarityCurrent,difficulty,order,temporary,parent,resources,resourcesCurrent,actions,hasLevels),chantiers.fields(id,icon,name,desc,pa,paCurrent,life,maxLife,votes,breakable,def,hasUpgrade,rarity,rarityCurrent,difficulty,order,temporary,parent,resources,resourcesCurrent,actions,hasLevels),news,defense,upgrades,estimations,estimationsNext,bank.fields(id,uid,img,name,count,broken))',
+  'citizens.fields(id,name,job,out,dead,hero,baseDef),cadavers.fields(),expeditions,zones.fields(x,y,nvt,exc,tag,danger,details,items,building)'
 ].join(',');
 
 function json(response, status, data) {
@@ -19,9 +24,10 @@ function json(response, status, data) {
 }
 
 createServer(async (request, response) => {
-  if (request.method === 'GET' && request.url === '/') {
-    response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-    response.end(html);
+  const page = request.method === 'GET' ? pages.get(request.url.split('?')[0]) : undefined;
+  if (page) {
+    response.writeHead(200, { 'Content-Type': page.type, 'Cache-Control': 'no-store' });
+    response.end(page.body);
     return;
   }
   if (request.method !== 'POST' || request.url !== '/api/myhordes/ville') {

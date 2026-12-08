@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Outil Jarpen</title>
+<title>Jarpen · La Sainte Table</title>
 <style>
 /* ── RESET ── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -241,49 +241,76 @@
 .myh-dialog .text-out { overflow-wrap: anywhere; max-height: 40vh; overflow: auto; margin: .75rem 0; }
 .myh-dialog [role="status"] { margin: .75rem 0; }
 </style>
+<link rel="stylesheet" href="./jarpen.css">
+</head>
+<body>
 
 <div class="app">
 
 <!-- TOPBAR -->
-<div class="topbar">
-  <span class="topbar-title">Outil Jarpen</span>
-  <select class="profile-select" id="profileSelect" onchange="loadProfile()">
+<header class="topbar">
+  <span class="topbar-title"><span class="table-mark" aria-hidden="true"></span> Jarpen</span>
+  <select class="profile-select" id="profileSelect" aria-label="Ville" onchange="loadProfile()">
     <option value="">— Choisir une ville —</option>
   </select>
-  <button class="small-btn" onclick="openModal('create')">+ Nouvelle ville</button>
-  <button class="small-btn danger" id="btnDelete" onclick="deleteProfile()" style="display:none">Supprimer</button>
-  <button class="small-btn" id="btnExport" onclick="exportProfile()" style="display:none">Exporter</button>
-  <button class="small-btn" onclick="openModal('import')">Importer</button>
+  <details class="profile-actions">
+    <summary class="small-btn">Gérer la ville</summary>
+    <div class="profile-actions-menu">
+      <button class="small-btn" onclick="openModal('create')">Nouvelle ville</button>
+      <button class="small-btn" onclick="openModal('import')">Importer</button>
+      <button class="small-btn" id="btnExport" onclick="exportProfile()" style="display:none">Exporter</button>
+      <button class="small-btn danger" id="btnDelete" onclick="deleteProfile()" style="display:none">Supprimer</button>
+    </div>
+  </details>
   <button class="small-btn" type="button" id="myhOpen">Connexion MyHordes</button>
   <button class="small-btn" type="button" id="myhRefresh" hidden>Actualiser</button>
-  <span id="myhTopStatus" role="status"></span>
   <div class="day-nav" id="dayNav" style="display:none">
-    <button class="icon-btn" id="btnDayPrev" onclick="changeDay(-1)">‹</button>
+    <button class="icon-btn" id="btnDayPrev" aria-label="Jour précédent" onclick="changeDay(-1)">‹</button>
     <span class="day-label" id="dayLabel">J1</span>
-    <button class="icon-btn" onclick="changeDay(1)">›</button>
+    <button class="icon-btn" aria-label="Jour suivant" onclick="changeDay(1)">›</button>
   </div>
-</div>
+  <span id="myhTopStatus" role="status"></span>
+</header>
+
+<section class="hero" aria-labelledby="jarpen-title">
+  <div class="hero-inner">
+    <div class="hero-kicker">La Sainte Table</div>
+    <h1 id="jarpen-title">Le registre de Jarpen</h1>
+    <p>Préparer les chantiers et la défense de la prochaine nuit.</p>
+  </div>
+</section>
 
 <!-- NAV -->
-<nav class="nav">
-  <button class="nav-btn active" onclick="showTab('chantiers',this)">Chantiers</button>
+<nav class="nav" aria-label="Outils de planification">
+  <button class="nav-btn active" aria-current="true" onclick="showTab('chantiers',this)">Chantiers</button>
   <button class="nav-btn" onclick="showTab('prevision',this)">Prévision défense</button>
   <button class="nav-btn" onclick="showTab('pa',this)">Points d'action</button>
   <button class="nav-btn" onclick="showTab('amelioration',this)">Amélioration maison</button>
   <button class="nav-btn" onclick="showTab('selection',this)">Sélection chantiers</button>
-  <button class="nav-btn soon">Bilan</button>
 </nav>
 
 <div class="content">
-  <div id="no-profile-msg" class="no-profile">Crée ou sélectionne une ville pour commencer.</div>
-  <div id="main-content" class="hidden">
+  <section id="no-profile-msg" class="card no-profile">
+    <h2 class="card-title">Ouvrir une ville</h2>
+    <p>Connecte ta ville MyHordes pour récupérer ses données, ou crée un profil pour planifier à la main.</p>
+    <button class="btn-primary" type="button" onclick="document.getElementById('myhOpen').click()">Se connecter à MyHordes</button>
+    <button class="small-btn" type="button" onclick="openModal('create')">Créer un profil manuel</button>
+  </section>
+  <main id="main-content" class="hidden">
+    <dl id="citySummary" class="card city-summary" aria-label="État de la ville">
+      <div class="city-metric"><dt>Ville · jour</dt><dd id="metricCity"></dd></div>
+      <div class="city-metric"><dt>Défense MyHordes</dt><dd id="metricDefense">—</dd></div>
+      <div class="city-metric"><dt>Estimation</dt><dd id="metricAttack">—</dd></div>
+      <div class="city-metric"><dt>Eau au puits</dt><dd id="metricWater">—</dd></div>
+    </dl>
 
     <!-- ═══ ONGLET CHANTIERS ═══ -->
     <div id="tab-chantiers" class="page active">
       <div class="two-col">
         <div>
           <div class="card">
-            <div class="card-title">Chantiers défensifs</div>
+            <h2 class="card-title">Chantiers défensifs</h2>
+            <p class="api-note" id="myhBuildingNote" hidden></p>
             <div id="chantiersList"></div>
           </div>
           <div class="card">
@@ -317,45 +344,62 @@
       <div class="two-col">
         <div>
           <div class="card">
-            <div class="card-title">Paramètres du jour</div>
+            <h2 class="card-title">Défense de la prochaine nuit</h2>
+            <p class="api-note" id="myhDefenseNote" hidden></p>
 
             <div class="section-box">
               <div class="section-box-title">Attaque</div>
               <div class="inline2">
-                <div class="field"><label>Estimation max zombies</label><input type="number" id="estim" min="0" value="0" oninput="saveDay()"></div>
-                <div class="field"><label>Risque max voulu (%)</label><input type="number" id="risque" min="0" max="100" value="0" oninput="saveDay()"></div>
+                <div class="field"><label for="estimMin">Estimation basse</label><input type="number" id="estimMin" min="0" placeholder="Non renseignée" oninput="saveDay()"></div>
+                <div class="field"><label for="estim">Estimation haute</label><input type="number" id="estim" min="0" value="0" oninput="saveDay()"></div>
               </div>
-              <div class="field"><label>Def min habitations</label><input type="number" id="defHab" min="0" value="0" oninput="saveDay()"></div>
+              <div class="inline2">
+                <div class="field"><label for="risque">Marge retranchée de la fourchette (%)</label><input type="number" id="risque" min="0" max="100" value="0" oninput="saveDay()"></div>
+                <div class="field"><label for="porteNuit">Porte au moment de l’attaque</label><select id="porteNuit" onchange="saveDay()"><option value="0">Fermée</option><option value="1">Ouverte</option></select></div>
+              </div>
+              <label class="checkbox-row"><input type="checkbox" id="estimAvecAmes" onchange="toggleSoulFields();saveDay()" checked> Estimation de la tour de guet (âmes rouges déjà prises en compte)</label>
+              <p class="field-hint" id="redSoulsBank" hidden></p>
+              <div class="inline2" id="soulsScenario" hidden>
+                <div class="field"><label for="amesRouges">Âmes rouges attendues dans la ville et l’Outre-Monde</label><input type="number" id="amesRouges" min="0" value="0" oninput="saveDay()"></div>
+                <div class="field"><label for="plafondAmes">Bonus maximal lié aux âmes (%)</label><input type="number" id="plafondAmes" min="0" value="20" oninput="saveDay()"></div>
+              </div>
+              <div class="field"><label>Défense individuelle minimale (repère)</label><input type="number" id="defHab" min="0" value="0" oninput="saveDay()"></div>
             </div>
 
             <div class="section-box">
               <div class="section-box-title">Défense de la ville</div>
-              <div class="field"><label>Défense chantiers hors muraille</label><input type="number" id="defChantiers" min="0" value="0" oninput="saveDay()"></div>
+              <div class="field"><label>Défense des chantiers existants</label><input type="number" id="defChantiers" min="0" value="0" oninput="saveDay()"></div>
               <div class="inline3">
                 <div class="field"><label>ODs en banque</label><input type="number" id="nbOD" min="0" value="0" oninput="saveDay()"></div>
                 <div class="field"><label>ODs prévus</label><input type="number" id="nbODPrevus" min="0" value="0" oninput="saveDay()"></div>
                 <div class="field"><label>Nombre de gardiens</label><input type="number" id="nbGardiens" min="0" value="0" oninput="saveDay()"></div>
               </div>
-              <div class="field"><label>Défense âmes purifiées</label><input type="number" id="defAmes" min="0" value="0" oninput="saveDay()"></div>
+              <div class="field"><label for="defBase">Défense de base</label><input type="number" id="defBase" min="0" value="10" oninput="saveDay()"></div>
+              <div class="field"><label for="defAmes" id="soulDefenseLabel">Défense des âmes purifiées</label><input type="number" id="defAmes" min="0" value="0" oninput="saveDay()"></div>
             </div>
 
             <div class="section-box">
               <div class="section-box-title">Maisons</div>
+              <label id="maisonsApiField" class="checkbox-row" hidden><input type="checkbox" id="maisonsApi" onchange="updateMaisonsTotal();saveDay();updateAmelSummary()"> Utiliser le total des maisons fourni par MyHordes</label>
+              <details id="maisonsDetail">
+                <summary>Simuler la défense des maisons par niveau</summary>
               <div class="field" style="margin-bottom:0.625rem">
-                <label>Nb renforts installés</label>
-                <input type="number" id="nbRenforts" min="0" value="0" oninput="updateMaisonsTotal();saveDay()">
+                <label for="nbRenforts">Défense des renforts avant facteur QC</label>
+                <input type="number" id="nbRenforts" min="0" value="0" oninput="updateMaisonsTotal();saveDay();updateAmelSummary()">
               </div>
+              <p class="field-hint">Compter 1 point par niveau de renfort jusqu’au niveau 6, puis 2 par niveau supplémentaire. Une clôture ajoute 3 points.</p>
               <table class="maisons-table">
-                <thead><tr><th>Niveau</th><th>Citoyens</th><th>Gardiens</th></tr></thead>
+                <thead><tr><th>Niveau</th><th>Héros</th><th>Gardiens</th><th>Habitants</th></tr></thead>
                 <tbody id="maisonsTableBody"></tbody>
               </table>
+              </details>
               <div class="maisons-total" id="maisonsTotal">Def maisons : <span>0</span> :def:</div>
             </div>
 
             <div class="section-box">
               <div class="section-box-title">Réacteur</div>
               <div class="inline2">
-                <div class="field"><label>Réacteur présent ?</label>
+                <div class="field"><label>Simuler une perte liée au réacteur ?</label>
                   <select id="reacteurActif" onchange="toggleReacteur();saveDay()">
                     <option value="0">Non</option><option value="1">Oui</option>
                   </select>
@@ -377,13 +421,15 @@
             <div class="empty-state" id="emptyState">Lance le calcul pour voir les résultats.</div>
             <div id="resultContent" class="hidden">
               <div class="result-grid">
+                <div class="rblock"><div class="rlabel">Attaque retenue</div><div class="rvalue" id="resAttaque">—</div></div>
+                <div class="rblock"><div class="rlabel">Défense de ville prévue</div><div class="rvalue" id="resDefVille">—</div></div>
                 <div class="rblock">
-                  <div class="rlabel">Def à faire (avec AD)</div>
+                  <div class="rlabel">Débordement prévu</div>
                   <div class="rvalue" id="resManque">—</div>
                   <div class="status-label" id="resManqueLabel"></div>
                 </div>
                 <div class="rblock">
-                  <div class="rlabel">Def à faire (sans AD)</div>
+                  <div class="rlabel">Défense brute à ajouter</div>
                   <div class="rvalue" id="resManqueSansAD">—</div>
                 </div>
               </div>
@@ -401,18 +447,25 @@
       <div class="two-col">
         <div>
           <div class="card">
-            <div class="card-title">Paramètres des PA</div>
+            <h2 class="card-title">Budget de points d’action</h2>
+            <p class="api-note" id="myhPaNote" hidden></p>
 
             <div class="section-box">
               <div class="section-box-title">Ouvriers</div>
-              <div class="field"><label>Nombre d'ouvriers</label><input type="number" id="pa_nbOuvriers" min="0" value="0" oninput="savePaDay()"></div>
-              <label class="checkbox-row"><input type="checkbox" id="pa_b7" onchange="savePaDay()"> Case B7 cochée (+1 PA/ouvrier)</label>
+              <div class="inline2">
+                <div class="field"><label for="pa_nbOuvriers">Ouvriers prévus</label><input type="number" id="pa_nbOuvriers" min="0" value="0" oninput="savePaDay()"></div>
+                <div class="field"><label for="pa_ouvrierBudget">PA planifiés par ouvrier</label><input type="number" id="pa_ouvrierBudget" min="0" value="16" oninput="savePaDay()"></div>
+              </div>
+              <label class="checkbox-row"><input type="checkbox" id="pa_b7" onchange="savePaDay()"> Bonus B7 prévu (+1 PA/ouvrier)</label>
               <label class="checkbox-row"><input type="checkbox" id="pa_pdo" onchange="savePaDay()"> PDO max (+1 PA/ouvrier)</label>
             </div>
 
             <div class="section-box">
               <div class="section-box-title">Techniciens</div>
-              <div class="field"><label>Nombre de techniciens</label><input type="number" id="pa_nbTechs" min="0" value="0" oninput="savePaDay()"></div>
+              <div class="inline2">
+                <div class="field"><label for="pa_nbTechs">Nombre de techniciens</label><input type="number" id="pa_nbTechs" min="0" value="0" oninput="savePaDay()"></div>
+                <div class="field"><label for="pa_techBudget">PA planifiés par technicien</label><input type="number" id="pa_techBudget" min="0" value="6" oninput="savePaDay()"></div>
+              </div>
             </div>
 
             <div class="section-box">
@@ -425,18 +478,22 @@
 
             <div class="section-box">
               <div class="section-box-title">Bonus divers</div>
-              <div class="field"><label>Drogués / alcoolisés prévus</label><input type="number" id="pa_drogues" min="0" value="0" oninput="savePaDay()"></div>
+              <div class="inline2">
+                <div class="field"><label for="pa_drogues">Drogués / alcoolisés éligibles à la guitare</label><input type="number" id="pa_drogues" min="0" value="0" oninput="savePaDay()"></div>
+                <div class="field"><label for="pa_consommables">PA de consommables prévus</label><input type="number" id="pa_consommables" min="0" value="0" oninput="savePaDay()"></div>
+              </div>
               <div class="field" style="margin-top:0.5rem">
                 <label>Nb de citoyens en ville</label>
                 <input type="number" id="pa_nbCitoyens" min="0" value="0" oninput="savePaDay()">
               </div>
               <label class="checkbox-row" style="margin-top:0.5rem">
                 <input type="checkbox" id="pa_guitare" onchange="savePaDay()">
-                Guitare disponible (+1 PA par citoyen + drogué)
+                Jouer de la guitare (+1 PA, +2 si drogué ou alcoolisé, dans la limite des PA max)
               </label>
+              <div class="field"><label for="pa_guitareParticipants">Citoyens éligibles à la guitare</label><input type="number" id="pa_guitareParticipants" min="0" placeholder="Par défaut : citoyens en ville" oninput="savePaDay()"></div>
               <label class="checkbox-row" style="margin-top:0.5rem"><input type="checkbox" id="pa_des" onchange="savePaDay()"> Dés présents</label>
               <label class="checkbox-row"><input type="checkbox" id="pa_cartes" onchange="savePaDay()"> Cartes présentes</label>
-              <label class="checkbox-row" style="margin-top:0.5rem"><input type="checkbox" id="pa_porte" onchange="savePaDay()"> Porte à ouvrir/fermer (+2 PA)</label>
+              <label class="checkbox-row" style="margin-top:0.5rem"><input type="checkbox" id="pa_porte" onchange="savePaDay()"> Réserver 1 PA pour manœuvrer la porte</label>
             </div>
 
             <div class="section-box">
@@ -456,7 +513,7 @@
             <div id="resultContentPA" class="hidden">
               <div class="result-grid">
                 <div class="rblock wide">
-                  <div class="rlabel">Total PA disponibles</div>
+                  <div class="rlabel">Budget estimé</div>
                   <div class="rvalue big ok" id="res_paTotal">—</div>
                 </div>
               </div>
@@ -529,17 +586,19 @@
             <div class="section-box">
               <div class="section-box-title">Recherche</div>
               <div class="field">
-                <input type="text" id="selSearch" placeholder="Rechercher un chantier..." oninput="renderSelectionList()">
+                <input type="search" id="selSearch" aria-label="Rechercher un chantier" placeholder="Rechercher un chantier…" oninput="renderSelectionList()">
               </div>
             </div>
             <div class="section-box">
               <div class="section-box-title">Outils de transformation</div>
-              <label class="checkbox-row"><input type="checkbox" id="sel_scie" onchange="renderSelectionResume()"> Scie construite (-1 PA/transfo)</label>
-              <label class="checkbox-row"><input type="checkbox" id="sel_manufacture" onchange="renderSelectionResume()"> Manufacture construite (-1 PA/transfo)</label>
+              <label class="checkbox-row"><input type="checkbox" id="sel_scie" onchange="saveSelection()"> Scie construite (-1 PA/transfo)</label>
+              <label class="checkbox-row"><input type="checkbox" id="sel_manufacture" onchange="saveSelection()"> Manufacture construite (-1 PA/transfo)</label>
+              <label class="checkbox-row"><input type="checkbox" id="sel_hideBuilt" onchange="renderSelectionList()" checked> Masquer les chantiers déjà construits</label>
             </div>
           </div>
           <div class="card">
-            <div class="card-title">Liste des chantiers</div>
+            <h2 class="card-title">Catalogue des chantiers</h2>
+            <p class="api-note" id="myhCatalogNote" hidden></p>
             <div id="selectionList" style="max-height:500px;overflow-y:auto;"></div>
           </div>
         </div>
@@ -564,6 +623,7 @@
               </div>
               <div class="section-box">
                 <div class="section-box-title">Objets nécessaires</div>
+                <div id="sel_stock" class="api-note" hidden></div>
                 <div id="sel_objets" style="font-size:13px;line-height:2;"></div>
               </div>
               <div class="card-title" style="margin-top:1rem">Texte à copier</div>
@@ -575,7 +635,7 @@
       </div>
     </div>
 
-  </div>
+  </main>
 </div>
 </div>
 
@@ -610,7 +670,7 @@
     <form method="dialog"><button class="small-btn">Fermer</button></form>
   </header>
   <form id="myhForm" autocomplete="off">
-    <label class="field">userkey (ID externe pour les apps)
+    <label class="field">ID externe pour les apps (userkey)
       <input name="userkey" type="password" maxlength="256" required>
     </label>
     <button class="btn-primary" type="submit">Se connecter</button>
@@ -624,11 +684,12 @@
   </details>
 </dialog>
 
+<script src="./myhordes.js"></script>
 <script>
 const MAISON_DEF_NIV = [0,1,4,9,16,25,36,49,64];
 
 const CHANTIERS_DEF = [
-  {id:'grandFosse',   name:'Grand Fossé',       vals:[0,10,20,55,85,120,160]},
+  {id:'grandFosse',   name:'Grand Fossé',       vals:[0,10,30,55,85,120,160]},
   {id:'murailleEvo',  name:'Muraille évolutive', vals:[0,55,85,120,170,235,315]},
   {id:'tourelles',    name:'Tourelles à eau',    vals:[0,70,126,182,238,322,406]},
   {id:'lanceGrenade', name:'Lance Grenades',     vals:[0,40,70,115,190,280,380]},
@@ -655,6 +716,13 @@ function setDayData(pid,day,obj){
   if(!data.profiles[pid].days)data.profiles[pid].days={};
   data.profiles[pid].days[day]={...getDayData(pid,day),...obj};save();
 }
+function readObservedDay() {
+  const profile = getProfile(currentProfile);
+  const snapshot = profile?.myhordes?.town;
+  if (Number(snapshot?.days) === currentDay) return MH.read(snapshot);
+  return getDayData(currentProfile, currentDay).myhordesObserved;
+}
+
 function inheritDay(pid,day){
   if(day<=1)return;
   const prev=getDayData(pid,day-1),curr=getDayData(pid,day);
@@ -697,51 +765,49 @@ function buildMaisonsTable(){
   for(let niv=0;niv<=8;niv++){
     const tr=document.createElement('tr');
     tr.innerHTML=`<td>Niv ${niv}</td>`
-      +`<td class="center"><input type="number" min="0" value="0" id="maison_c_${niv}" oninput="updateMaisonsTotal();saveDay()"></td>`
-      +`<td class="center"><input type="number" min="0" value="0" id="maison_g_${niv}" oninput="updateMaisonsTotal();saveDay()"></td>`;
+      + Object.entries({c:'Héros',g:'Gardiens',h:'Habitants'}).map(([id,label]) =>
+        `<td class="center"><input aria-label="${label} niveau ${niv}" type="number" min="0" value="0" id="maison_${id}_${niv}" oninput="updateMaisonsTotal();saveDay();updateAmelSummary()"></td>`).join('');
     tbody.appendChild(tr);
   }
 }
 function getMaisonsData(){
-  const mc={},mg={};
-  for(let i=0;i<=8;i++){
-    mc[i]=parseInt(document.getElementById('maison_c_'+i)?.value)||0;
-    mg[i]=parseInt(document.getElementById('maison_g_'+i)?.value)||0;
+  const maisons = { c: {}, g: {}, h: {} };
+  for (const [type, counts] of Object.entries(maisons)) {
+    for (let i = 0; i <= 8; i++) {
+      counts[i] = Math.max(0, parseInt(document.getElementById(`maison_${type}_${i}`)?.value, 10) || 0);
+    }
   }
-  return{mc,mg};
+  return maisons;
 }
-function calcDefMaisons(mc,mg,nbRenforts,qcLvl,hfLvl){
-  let tot=0;
-  let nbJoueurs=0;
-  for(let i=0;i<=8;i++){
-    const c=mc[i]||0, g=mg[i]||0;
-    tot+=c*(2+MAISON_DEF_NIV[i])+g*(3+MAISON_DEF_NIV[i]);
-    nbJoueurs+=c+g;
-  }
-  tot+=(nbRenforts||0);
-  if(hfLvl===1) tot+=nbJoueurs*4;
-  return Math.round(tot*(qcLvl===1?0.8:0.4));
+
+function housePoints(maisons, reinforcements, fortified) {
+  return MAISON_DEF_NIV.reduce((total, base, i) => {
+    const heroes = (maisons.c[i] || 0) + (maisons.g[i] || 0);
+    const residents = heroes + (maisons.h[i] || 0);
+    return total + base * residents + 2 * heroes + (fortified ? 4 * residents : 0);
+  }, reinforcements);
 }
+
+function simulatedHousePoints() {
+  const nr = Math.max(0, Number(document.getElementById('nbRenforts').value) || 0);
+  return housePoints(getMaisonsData(), nr, getChantierLvl('hf') > 0);
+}
+
 function updateMaisonsTotal(){
-  const{mc,mg}=getMaisonsData();
-  const nr=parseInt(document.getElementById('nbRenforts')?.value)||0;
-  const qcLvl=getQCLevel();
-  const hfLvl=getChantierLvl('hf');
-  const span=document.querySelector('#maisonsTotal span');
-  if(span)span.textContent=calcDefMaisons(mc,mg,nr,qcLvl,hfLvl);
+  const reported = readObservedDay()?.houses;
+  const usingApi = document.getElementById('maisonsApi').checked && reported !== undefined;
+  const total = usingApi ? reported : MH.houseContribution(simulatedHousePoints(), getQCLevel() > 0);
+  document.querySelector('#maisonsTotal span').textContent = total;
+  return total;
 }
+
 function loadMaisonsFields(maisons){
-  for(let i=0;i<=8;i++){
-    const ec=document.getElementById('maison_c_'+i),eg=document.getElementById('maison_g_'+i);
-    if(ec)ec.value=maisons?.c?.[i]||0;
-    if(eg)eg.value=maisons?.g?.[i]||0;
+  for (const type of ['c', 'g', 'h']) {
+    for (let i = 0; i <= 8; i++) document.getElementById(`maison_${type}_${i}`).value = maisons?.[type]?.[i] ?? 0;
   }
   updateMaisonsTotal();
 }
 
-/* ── RENDER ALL — défini plus bas avec loadAmelFields ── */
-
-/* ── CHANTIERS ── */
 function renderChantiers(){
   const dd=getDayData(currentProfile,currentDay),ch=dd.chantiers||{};
 
@@ -749,9 +815,9 @@ function renderChantiers(){
   CHANTIERS_DEF.forEach(c=>{
     const lvl=ch[c.id]??0;
     const row=document.createElement('div');row.className='chantier-row';
-    const opts=c.vals.map((_,i)=>`<option value="${i}" ${i===lvl?'selected':''}>${i===0?'Non construit':'Niveau '+i}</option>`).join('');
+    const opts=c.vals.map((_,i)=>`<option value="${i}" ${i===lvl?'selected':''}>${i===0?'Non construit':i===1?'Base':'Niveau '+(i-1)}</option>`).join('');
     row.innerHTML=`<div class="chantier-name">${c.name}</div>`
-      +`<select class="chantier-sel" onchange="updateChantier('${c.id}',this.value)">${opts}</select>`;
+      +`<select class="chantier-sel" aria-label="${c.name}" onchange="updateChantier('${c.id}',this.value)">${opts}</select>`;
     defList.appendChild(row);
   });
 
@@ -761,7 +827,7 @@ function renderChantiers(){
     const row=document.createElement('div');row.className='chantier-row';
     const opts=c.levels.map((l,i)=>`<option value="${i}" ${i===lvl?'selected':''}>${l}</option>`).join('');
     row.innerHTML=`<div class="chantier-name">${c.name}</div>`
-      +`<select class="chantier-sel" data-cid="${c.id}" onchange="updateChantier('${c.id}',this.value)">${opts}</select>`;
+      +`<select class="chantier-sel" data-cid="${c.id}" aria-label="${c.name}" onchange="updateChantier('${c.id}',this.value)">${opts}</select>`;
     modList.appendChild(row);
   });
 
@@ -777,7 +843,7 @@ function renderChantiers(){
 
 function updateChantier(id,val){
   const dd=getDayData(currentProfile,currentDay),ch=dd.chantiers||{};
-  ch[id]=parseInt(val);setDayData(currentProfile,currentDay,{chantiers:ch});renderChantiers();
+  ch[id]=parseInt(val);setDayData(currentProfile,currentDay,{chantiers:ch});renderChantiers();updateAmelSummary();
 }
 
 function updateVoteSelect(){
@@ -812,13 +878,13 @@ function updateVoteDetails(){
   setDayData(currentProfile,currentDay,{voteSoir:vote});
   const defC=CHANTIERS_DEF.find(c=>c.id===vote),modC=CHANTIERS_MODIF.find(c=>c.id===vote);
   if(defC){
-    const curLvl=ch[vote]??0,maxLvl=defC.vals.length-1,prevNiv=dd.voteNiveau||(curLvl+1);
+    const curLvl=ch[vote]??0,maxLvl=defC.vals.length-1;
     nivSel.innerHTML='';
-    for(let i=curLvl+1;i<=maxLvl;i++){
-      const o=document.createElement('option');o.value=i;
-      o.textContent='Niveau '+i+' ('+defC.vals[i]+' def)';
-      if(i===prevNiv)o.selected=true;nivSel.appendChild(o);
-    }
+    const i = Math.min(curLvl + 1, maxLvl);
+    const o = document.createElement('option');
+    o.value = i;
+    o.textContent = 'Niveau ' + (i - 1) + ' (' + defC.vals[i] + ' def)';
+    nivSel.appendChild(o);
     nivField.classList.remove('hidden');
     const tgt=parseInt(nivSel.value);
     gainField.classList.remove('hidden');gainField.textContent='+'+(defC.vals[tgt]-defC.vals[curLvl])+' def gagnés';
@@ -848,7 +914,7 @@ function renderRecap(){
   let html='',total=0;
   CHANTIERS_DEF.forEach(c=>{
     const lvl=ch[c.id]??0;
-    if(lvl>0){html+=`<div class="chantier-row"><div class="chantier-name">${c.name} — Niv ${lvl}</div><div style="font-size:12px;color:var(--text-2);text-align:right">${c.vals[lvl]} def</div></div>`;total+=c.vals[lvl];}
+    if(lvl>0){html+=`<div class="chantier-row"><div class="chantier-name">${c.name} — ${lvl === 1 ? 'Base' : 'Niv. ' + (lvl - 1)}</div><div style="font-size:12px;color:var(--text-2);text-align:right">${c.vals[lvl]} def</div></div>`;total+=c.vals[lvl];}
   });
   const fddLvl=ch['fdd']??0,adLvl=ch['ad']??0,qcLvl=ch['qc']??0;
   html+=`<div class="chantier-row"><div class="chantier-name">FDD</div><div style="font-size:12px;color:var(--text-2);text-align:right">${fddLvl>0?'×'+[1,1.5,2,2.5,3][fddLvl]:'non construit'}</div></div>`;
@@ -860,141 +926,147 @@ function renderRecap(){
     html+=`<div class="chantier-row" style="color:var(--green)"><div class="chantier-name">Vote: ${defC.name}</div><div style="font-size:12px;text-align:right">+${gain} def</div></div>`;
     total+=gain;
   }
-  html+=`<div class="chantier-row" style="font-weight:600;border-top:1px solid var(--border);padding-top:6px;margin-top:4px"><div class="chantier-name">Total chantiers</div><div style="font-size:12px;color:var(--text-2);text-align:right">${total} def</div></div>`;
+  html+=`<div class="chantier-row" style="font-weight:600;border-top:1px solid var(--border);padding-top:6px;margin-top:4px"><div class="chantier-name">Total des chantiers suivis</div><div style="font-size:12px;color:var(--text-2);text-align:right">${total} def</div></div>`;
   document.getElementById('recapChantiers').innerHTML=html||'<div class="empty-state">Aucun chantier construit.</div>';
 }
 
 /* ── PRÉVISION ── */
+const DEFENSE_DEFAULTS = {
+  estim: 0, estimMin: '', risque: 0, defHab: 0, defBase: 10, defChantiers: 0,
+  nbOD: 0, nbODPrevus: 0, nbGardiens: 0, defAmes: 0, nbRenforts: 0,
+  amesRouges: 0, plafondAmes: 20, reacteurActif: '0', reacteurPerte: 150, porteNuit: '0'
+};
+
 function loadPrevisionFields(){
-  const dd=getDayData(currentProfile,currentDay),p=dd.prevision||{};
-  ['estim','risque','defHab','defChantiers','nbOD','nbODPrevus','nbGardiens','defAmes','nbRenforts'].forEach(id=>{
-    const el=document.getElementById(id);
-    if(el)el.value=p[id]!==undefined?p[id]:0; // risque par défaut 0
-  });
-  if(p.reacteurActif!==undefined){
-    document.getElementById('reacteurActif').value=p.reacteurActif;
-    document.getElementById('reacteurField').classList.toggle('hidden',String(p.reacteurActif)==='0');
-  }
-  if(p.reacteurPerte!==undefined)document.getElementById('reacteurPerte').value=p.reacteurPerte;
+  const p = getDayData(currentProfile, currentDay).prevision || {};
+  const observed = readObservedDay();
+  for (const [id, fallback] of Object.entries(DEFENSE_DEFAULTS)) document.getElementById(id).value = p[id] ?? fallback;
+  document.getElementById('soulDefenseLabel').textContent = observed?.total !== undefined && observed?.souls === undefined
+    ? 'Défense des âmes à ajouter au relevé' : 'Défense des âmes purifiées';
+  document.getElementById('maisonsApiField').hidden = observed?.houses === undefined;
+  document.getElementById('maisonsApi').checked = observed?.houses !== undefined && p.maisonsApi !== false;
+  document.getElementById('estimAvecAmes').checked = p.estimAvecAmes !== false;
+  toggleSoulFields();
+  toggleReacteur();
   loadMaisonsFields(p.maisons);
-  document.getElementById('emptyState').style.display='';
+  document.getElementById('emptyState').style.display = '';
   document.getElementById('resultContent').classList.add('hidden');
 }
 
+function toggleSoulFields(){
+  document.getElementById('soulsScenario').hidden = document.getElementById('estimAvecAmes').checked;
+}
+
 function toggleReacteur(){
-  document.getElementById('reacteurField').classList.toggle('hidden',document.getElementById('reacteurActif').value==='0');
+  document.getElementById('reacteurField').classList.toggle('hidden', document.getElementById('reacteurActif').value === '0');
 }
 
 function saveDay(){
-  if(!currentProfile)return;
-  const p={};
-  ['estim','risque','defHab','defChantiers','nbOD','nbODPrevus','nbGardiens','defAmes','nbRenforts'].forEach(id=>{
-    const el=document.getElementById(id);if(el)p[id]=parseFloat(el.value)||0;
-  });
-  p.reacteurActif=document.getElementById('reacteurActif').value;
-  p.reacteurPerte=parseFloat(document.getElementById('reacteurPerte').value)||0;
-  const mc={},mg={};
-  for(let i=0;i<=8;i++){
-    mc[i]=parseInt(document.getElementById('maison_c_'+i)?.value)||0;
-    mg[i]=parseInt(document.getElementById('maison_g_'+i)?.value)||0;
+  if (!currentProfile) return;
+  const p = {};
+  for (const [id, fallback] of Object.entries(DEFENSE_DEFAULTS)) {
+    const value = document.getElementById(id).value;
+    p[id] = typeof fallback === 'string' ? value : Math.max(0, Number(value) || 0);
   }
-  p.maisons={c:mc,g:mg};
-  setDayData(currentProfile,currentDay,{prevision:p});
+  p.maisons = getMaisonsData();
+  p.maisonsApi = document.getElementById('maisonsApi').checked;
+  p.estimAvecAmes = document.getElementById('estimAvecAmes').checked;
+  setDayData(currentProfile, currentDay, { prevision: p });
 }
 
 function calculer(){
-  const dd=getDayData(currentProfile,currentDay),ch=dd.chantiers||{};
-  const fddMultiMap=[1,1.5,2,2.5,3],adCoefMap=[0,.10,.11,.12,.13];
-  const adLabelMap=['—','Base','Niveau 1','Niveau 2','Niveau 3'];
-  const fddLabelMap=['—','Base','Niveau 1','Niveau 2','Niveau 3'];
-  const fddMLbl=['×1','×1,5','×2','×2,5','×3'];
-
-  const estim=parseFloat(document.getElementById('estim').value)||0;
-  const risque=(parseFloat(document.getElementById('risque').value)||0)/100;
-  const defHab=parseFloat(document.getElementById('defHab').value)||0;
-  const defChantiersI=parseFloat(document.getElementById('defChantiers').value)||0;
-  const nbOD=parseFloat(document.getElementById('nbOD').value)||0;
-  const nbODPrevus=parseFloat(document.getElementById('nbODPrevus').value)||0;
-  const nbODTotal=nbOD+nbODPrevus;
-  const nbGardiens=parseFloat(document.getElementById('nbGardiens').value)||0;
-  const defAmes=parseFloat(document.getElementById('defAmes').value)||0;
-  const nbRenforts=parseFloat(document.getElementById('nbRenforts').value)||0;
-  const reacteurActif=parseInt(document.getElementById('reacteurActif').value);
-  const reacteurPerte=parseFloat(document.getElementById('reacteurPerte').value)||0;
-
-  const qcLvl=ch['qc']??0;
-  const hfLvl=ch['hf']??0;
-  const{mc,mg}=getMaisonsData();
-  const defMaisons=calcDefMaisons(mc,mg,nbRenforts,qcLvl,hfLvl);
-
-  let fddLvl=ch['fdd']??0,adLvl=ch['ad']??0;
-  const vote=dd.voteSoir||'';
-  if(vote==='fdd'&&fddLvl>=1&&fddLvl<4)fddLvl++;
-  if(vote==='ad'&&adLvl>=1&&adLvl<4)adLvl++;
-
-  const multi=fddMultiMap[fddLvl],coefAD=adCoefMap[adLvl];
-  const attaque=Math.round(estim*(1-risque)-defHab);
-  const defChantiers=defChantiersI+10;
-  const defOD=Math.round(nbODTotal*multi),defGardiens=Math.round(nbGardiens*5);
-  const reactPerte=reacteurActif===1?reacteurPerte:0;
-
-  let gainVote=0;
-  const defC=CHANTIERS_DEF.find(c=>c.id===vote);
-  if(defC&&dd.voteNiveau)gainVote=defC.vals[dd.voteNiveau]-(defC.vals[ch[vote]??0]);
-
-  const defTotale=Math.round(defChantiers+defOD+defGardiens+defMaisons+defAmes-reactPerte+gainVote);
-  const defAvecAD=Math.round(defTotale*(1+coefAD));
-  const manque=Math.round(defAvecAD-attaque);
-  const excedent=manque>=0;
-  // Si excédent : def à faire = 0. Sinon : valeur absolue du manque.
-  const defAFaire=excedent?0:Math.abs(manque);
-  // Def sans AD : déficit brut avant application du multiplicateur AD
-  const defAFaireSansAD=excedent?0:(coefAD>0?Math.round(Math.abs(manque)/(1+coefAD)):Math.abs(manque));
-
-  const el=document.getElementById('resManque');
-  el.textContent=defAFaire+' :def:';el.className='rvalue '+(excedent?'ok':'danger');
-  const lbl=document.getElementById('resManqueLabel');
-  lbl.textContent=excedent?'Excédent de défense':'Déficit — défense insuffisante';
-  lbl.className='status-label '+(excedent?'ok':'danger');
-  document.getElementById('resManqueSansAD').textContent=defAFaireSansAD+' :def:';
-
-  let voteLine='Non';
-  if(vote==='ad')voteLine=`Oui — AD ${adLabelMap[adLvl]} (+${Math.round(adCoefMap[adLvl]*100)}%)`;
-  else if(vote==='fdd')voteLine=`Oui — FDD ${fddLabelMap[fddLvl]} (${fddMLbl[fddLvl]})`;
-  else if(defC&&gainVote>0)voteLine=`Oui — ${defC.name} Niv ${dd.voteNiveau} (+${gainVote} def)`;
-
-  const texte=`[rp=Attaque :zombie:]
-Estimation 100% : ${estim} :zombie:
-Retranchement accepté : ${Math.round(risque*100)} %
-
-:def: Minimale des habitations : ${defHab} :def:
-
-:zhead: Attaque à encaisser avec débordement compris : ${attaque} :zombie:
-[/rp]
-[rp=Ville :build:]
-Chantiers + Muraille : ${defChantiers} :def:
-Vote défensif prévu ? ${voteLine}
-ODs : ${nbOD} en banque + ${nbODPrevus} prévus = ${nbODTotal} :item_trestle: × ${multi} = ${defOD} :def:
-Gardiens : ${nbGardiens} :proguard: × 5 = ${defGardiens} :def:
-Maisons : ${defMaisons} :def:
-Âmes purifiées : ${defAmes} :def:
-
-Défense à faire avec AD : ${defAFaire} :def:
-[/rp]`;
-
-  document.getElementById('texteOutput').textContent=texte;
-  document.getElementById('emptyState').style.display='none';
+  const dd = getDayData(currentProfile, currentDay);
+  const ch = dd.chantiers || {};
+  const observed = readObservedDay();
+  const field = id => Math.max(0, Number(document.getElementById(id).value) || 0);
+  const vote = dd.voteSoir;
+  const defenseVote = CHANTIERS_DEF.find(c => c.id === vote);
+  const nextLevel = (id, max) => {
+    const current = ch[id] ?? 0;
+    return vote === id && current > 0 ? Math.min(current + 1, max) : current;
+  };
+  const max = field('estim');
+  if (max <= 0) {
+    document.getElementById('emptyState').textContent = 'Renseigne l’estimation haute des zombies pour calculer la prévision.';
+    document.getElementById('emptyState').style.display = '';
+    document.getElementById('resultContent').classList.add('hidden');
+    return;
+  }
+  const bank = field('nbOD');
+  const moreItems = field('nbODPrevus');
+  const fdd = MH.itemScale(nextLevel('fdd', 4));
+  const houses = updateMaisonsTotal();
+  const scale = MH.scale(nextLevel('ad', 4));
+  const observedScale = MH.scale(observed?.levels.ad ?? 0);
+  const observedBase = observed?.base ?? 10;
+  const observedItemFactor = observed?.itemFactor ?? MH.itemScale(observed?.levels.fdd ?? 0);
+  const remaining = observed?.total === undefined ? 0 :
+    Math.round(observed.total / observedScale) - observedBase - (observed.build ?? 0) -
+    Math.floor((observed.items ?? 0) * observedItemFactor) -
+    (observed.guardianDefense ?? (observed.guardians ?? 0) * 5) - (observed.houses ?? 0);
+  const currentVote = defenseVote ? ch[vote] ?? 0 : 0;
+  const nominalGain = defenseVote && currentVote > 0
+    ? (defenseVote.vals[currentVote + 1] ?? defenseVote.vals[currentVote]) - defenseVote.vals[currentVote] : 0;
+  const knownConditionalVote = vote === 'tourelles' || vote === 'lanceGrenade';
+  const baseBuildings = field('defChantiers');
+  const guard = field('nbGardiens') * 5;
+  const low = MH.number(document.getElementById('estimMin').value);
+  const plan = {
+    max, min: low, margin: field('risque') / 100, redSouls: document.getElementById('estimAvecAmes').checked ? 0 : field('amesRouges'), soulCap: 1 + field('plafondAmes') / 100,
+    purifierLevel: (ch.spa ?? 0) - 1, base: field('defBase'),
+    buildings: baseBuildings + nominalGain, items: Math.floor((bank + moreItems) * fdd), guards: guard,
+    houses, other: remaining - (observed?.souls ?? 0),
+    souls: field('defAmes'), reactorLoss: document.getElementById('reacteurActif').value === '1' ? field('reacteurPerte') : 0,
+    scale, open: document.getElementById('porteNuit').value === '1', devastated: observed?.devastated
+  };
+  const result = MH.forecast(plan);
+  document.getElementById('resAttaque').textContent = result.attack + ' zombies';
+  document.getElementById('resDefVille').textContent = result.defense + ' déf.';
+  const el = document.getElementById('resManque');
+  el.textContent = result.overflow + ' zombies';
+  el.className = 'rvalue ' + (result.overflow > 0 ? 'danger' : 'ok');
+  const lbl = document.getElementById('resManqueLabel');
+  lbl.textContent = plan.open ? 'Porte ouverte' : plan.devastated ? 'Ville dévastée' :
+    result.overflow > 0 ? 'Zombies qui entrent avant la veille' : 'La défense couvre cette estimation';
+  lbl.className = 'status-label ' + (result.overflow > 0 ? 'danger' : 'ok');
+  document.getElementById('resManqueSansAD').textContent = result.required === null ? '—' : result.required + ' :def:';
+  const warnings = [];
+  if (knownConditionalVote && nominalGain > 0) warnings.push('Gain de vote nominal : vérifier l’eau ou les pamplemousses explosifs.');
+  if (observed?.total !== undefined) warnings.push('Base MyHordes relevée avant l’attaque ; les conditions peuvent encore évoluer.');
+  if (plan.reactorLoss > 0) warnings.push('Perte du réacteur simulée, selon la valeur saisie.');
+  const personal = field('defHab');
+  const lines = [
+    '[rp=Attaque :zombie:]',
+    `Estimation : ${low === undefined ? '—' : low} à ${max} :zombie:`,
+    `Attaque retenue : ${result.attack} :zombie: · porte ${plan.open ? 'ouverte' : 'fermée'}`,
+    `Débordement avant la veille : ${result.overflow} :zombie:`,
+    ...(personal > 0 ? [`Repère de défense individuelle : ${personal} :def:`] : []),
+    '[/rp]', '[rp=Ville :build:]',
+    `Base : ${plan.base} · chantiers : ${plan.buildings} · maisons : ${houses} · gardiens : ${guard}`,
+    `OD : ${bank} en banque + ${moreItems} prévus, × ${fdd} = ${plan.items} :def:`,
+    `Âmes : ${plan.souls} · autres contributions estimées : ${plan.other}`,
+    `Défense prévue : ${result.defense} :def: (facteur AD × ${scale})`,
+    ...(result.required === null ? [] : [`Défense brute à ajouter, avant AD : ${result.required} :def:`]),
+    ...warnings, '[/rp]'
+  ];
+  document.getElementById('texteOutput').textContent = lines.join('\n');
+  document.getElementById('emptyState').style.display = 'none';
   document.getElementById('resultContent').classList.remove('hidden');
-  setDayData(currentProfile,currentDay,{resultats:{attaque,defMaisons,defTotale,manque:defAFaire}});
+  setDayData(currentProfile, currentDay, { resultats: {
+    attaque: result.attack, defMaisons: houses, defTotale: result.defense, manque: result.overflow
+  }});
 }
 
 /* ── PA ── */
 function loadPaFields(){
   const dd=getDayData(currentProfile,currentDay),p=dd.pa||{};
-  ['pa_nbOuvriers','pa_nbTechs','pa_cs1','pa_cs2','pa_drogues','pa_nbCitoyens','pa_rab'].forEach(id=>{
+  ['pa_nbOuvriers','pa_nbTechs','pa_cs1','pa_cs2','pa_drogues','pa_consommables','pa_nbCitoyens','pa_rab'].forEach(id=>{
     const el=document.getElementById(id);if(el)el.value=p[id.replace('pa_','')]||0;
   });
-  document.getElementById('pa_erreur').value=p.erreur!==undefined?p.erreur:5;
+  document.getElementById('pa_erreur').value=p.erreur??5;
+  document.getElementById('pa_ouvrierBudget').value=p.ouvrierBudget??16;
+  document.getElementById('pa_techBudget').value=p.techBudget??6;
+  document.getElementById('pa_guitareParticipants').value=p.guitareParticipants??'';
   ['b7','pdo','guitare','des','cartes','porte'].forEach(id=>{
     const el=document.getElementById('pa_'+id);if(el)el.checked=!!p[id];
   });
@@ -1005,10 +1077,11 @@ function loadPaFields(){
 function savePaDay(){
   if(!currentProfile)return;
   const p={};
-  ['nbOuvriers','nbTechs','cs1','cs2','drogues','nbCitoyens','rab'].forEach(id=>{
+  ['nbOuvriers','nbTechs','cs1','cs2','drogues','consommables','nbCitoyens','rab','ouvrierBudget','techBudget'].forEach(id=>{
     const el=document.getElementById('pa_'+id);if(el)p[id]=parseFloat(el.value)||0;
   });
   p.erreur=parseFloat(document.getElementById('pa_erreur').value)||0;
+  p.guitareParticipants=document.getElementById('pa_guitareParticipants').value;
   ['b7','pdo','guitare','des','cartes','porte'].forEach(id=>{p[id]=document.getElementById('pa_'+id)?.checked||false;});
   setDayData(currentProfile,currentDay,{pa:p});
 }
@@ -1020,7 +1093,8 @@ function calculerPA(){
   const nbTechs=parseFloat(document.getElementById('pa_nbTechs').value)||0;
   const cs1=parseFloat(document.getElementById('pa_cs1').value)||0;
   const cs2=parseFloat(document.getElementById('pa_cs2').value)||0;
-  const drogues=parseFloat(document.getElementById('pa_drogues').value)||0;
+  const drogues=Math.max(0,Number(document.getElementById('pa_drogues').value)||0);
+  const paConsommables=Math.max(0,Number(document.getElementById('pa_consommables').value)||0);
   const guitare=document.getElementById('pa_guitare').checked;
   const nbCitoyens=parseFloat(document.getElementById('pa_nbCitoyens').value)||0;
   const des=document.getElementById('pa_des').checked;
@@ -1029,34 +1103,37 @@ function calculerPA(){
   const rab=parseFloat(document.getElementById('pa_rab').value)||0;
   const erreurPct=(parseFloat(document.getElementById('pa_erreur').value)||0)/100;
 
-  const paParOuvrier=16+(b7?1:0)+(pdo?1:0);
+  const paParOuvrier=Math.max(0,Number(document.getElementById('pa_ouvrierBudget').value)||0)+(b7?1:0)+(pdo?1:0);
   const paOuvriers=nbOuvriers*paParOuvrier;
-  const paTechs=nbTechs*6;
-  const paCS=Math.round((cs1*0.66+cs2*1.32)*100)/100;
+  const paTechs=nbTechs*Math.max(0,Number(document.getElementById('pa_techBudget').value)||0);
+  const paCS=(cs1+2*cs2)*2/3;
   // Guitare : +1 PA par citoyen en ville + par drogué/alcoolisé
-  const paGuitare=guitare?(nbCitoyens+drogues):0;
+  const participants = Math.max(0, Math.min(nbCitoyens,
+    MH.number(document.getElementById('pa_guitareParticipants').value) ?? nbCitoyens));
+  const paGuitare=guitare?participants+Math.min(participants,drogues):0;
 
   // Dés : 1 chance sur 6 de donner +1 PA par citoyen
-  const paDes=des?Math.round((nbCitoyens/6)*100)/100:0;
+  const paDes=des?nbCitoyens/6:0;
 
-  // Cartes : 4 chances sur 52 de donner +1 PA par citoyen
-  const paCartes=cartes?Math.round((nbCitoyens*(4/52))*100)/100:0;
+  // Cartes : quatre as, la dame de cœur et la carte des règles.
+  const paCartes=cartes?nbCitoyens*6/54:0;
 
-  const paPorte=porte?2:0;
-  const paDivers=drogues+paGuitare+paDes+paCartes+paPorte;
+  const paPorte=porte?1:0;
+  const paDivers=paConsommables+paGuitare+paDes+paCartes-paPorte;
   const somme=paOuvriers+paTechs+paCS+paDivers+rab;
-  const total=Math.floor(somme*(1-erreurPct));
+  const total=Math.floor(Math.max(0,somme)*(1-Math.max(0,Math.min(1,erreurPct)))+1e-9);
 
   document.getElementById('res_paTotal').textContent=total+' :pa:';
 
   const texte=`[rp=Décompte des :pa:]
 ${nbOuvriers} Ouvriers pour ${paOuvriers} :pa:
 ${nbTechs} Techs pour ${paTechs} :pa:
-${paCS} :pa: des coins sièstes (${cs1} CS1 et ${cs2} CS2)
-${paGuitare} :pa: de la guitare (${guitare?(nbCitoyens+' citoyens + '+drogues+' drogués/alcoolisés'):'non disponible'})
-Dés pour ${paDes} :pa:
-Cartes pour ${paCartes} :pa:
-Portes pour ${paPorte} :pa:
+${paCS.toFixed(2)} :pa: des coins sieste (${cs1} CS1 et ${cs2} CS2)
+Guitare : jusqu’à ${paGuitare} :pa: (${participants} participants éligibles)
+Consommables planifiés : ${paConsommables} :pa:
+Dés : +${paDes.toFixed(2)} :pa: en moyenne
+Cartes : +${paCartes.toFixed(2)} :pa: en moyenne
+Réserve manœuvre de porte : ${paPorte} :pa:
 Rab expéditions : ${rab} :pa:
 Pourcentage d'erreur pris en compte : ${Math.round(erreurPct*100)} %
 Total des :pa: : ${total} :pa:
@@ -1076,11 +1153,11 @@ function copierTexte(id,btn){
 }
 function showTab(id,btn){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>{b.classList.remove('active');b.removeAttribute('aria-current');});
   document.getElementById('tab-'+id).classList.add('active');
-  if(btn&&!btn.classList.contains('soon'))btn.classList.add('active');
+  if(btn){btn.classList.add('active');btn.setAttribute('aria-current','true');}
 }
-function openModal(id){document.getElementById('modal'+id[0].toUpperCase()+id.slice(1)).classList.remove('hidden');}
+function openModal(id){document.querySelector('.profile-actions').open=false;document.getElementById('modal'+id[0].toUpperCase()+id.slice(1)).classList.remove('hidden');}
 function closeModal(id){document.getElementById('modal'+id[0].toUpperCase()+id.slice(1)).classList.add('hidden');}
 function createProfile(){
   const name=document.getElementById('newProfileName').value.trim();if(!name)return;
@@ -1173,21 +1250,17 @@ function coutTransfoAmel(){
 
 function calcAmelStats(a){
   const pu=getChantierLvl('pu')===1;
-  const qc=getQCLevel();
-  const coef=qc===1?0.8:0.4;
-  const cout=pu?AMEL_COUTS[a.niveauActuel].apu:AMEL_COUTS[a.niveauActuel].spu;
-  const q=a.quantite||1;
+  const niveau = Math.max(0, Math.min(7, Number(a.niveauActuel) || 0));
+  const cout=pu?AMEL_COUTS[niveau].apu:AMEL_COUTS[niveau].spu;
+  const q=Math.max(1, Math.floor(Number(a.quantite) || 1));
 
   const res=[];
   cout.res.forEach(r=>{
     res.push({nom:r.nom, qte:r.qte*q, transfo:r.transfo});
   });
 
-  const gainBrut=(AMEL_GAIN_NIV[a.niveauActuel])*q;
-  console.log('calcAmelStats: niveauActuel='+a.niveauActuel+' q='+q+' gainBrut='+gainBrut+' qc='+qc+' coef='+coef+' gainNet='+Math.round(gainBrut*coef));
-  const gainNet=Math.round(gainBrut*coef);
-
-  return {pa:cout.pa*q, paTotal:cout.pa*q, gainNet, res};
+  const gainBrut=AMEL_GAIN_NIV[niveau]*q;
+  return {paTotal:cout.pa*q, gainBrut, res};
 }
 
 function TRANSFO_PAR_UNITE_AMEL(nom){
@@ -1201,12 +1274,13 @@ function TRANSFO_PAR_UNITE_AMEL(nom){
 function renderAll(){
   document.getElementById('dayLabel').textContent='J'+currentDay;
   document.getElementById('btnDayPrev').disabled=currentDay<=1;
-  buildMaisonsTable();renderChantiers();loadPrevisionFields();loadPaFields();loadAmelFields();
+  buildMaisonsTable();renderChantiers();loadPrevisionFields();loadPaFields();loadAmelFields();loadSelection();
+  renderCitySummary();
 }
 
 function loadAmelFields(){
   const dd=getDayData(currentProfile,currentDay);
-  ameliorations=dd.ameliorations?JSON.parse(JSON.stringify(dd.ameliorations)):[];
+  ameliorations=Array.isArray(dd.ameliorations)?JSON.parse(JSON.stringify(dd.ameliorations)):[];
   renderAmeliorations();
   document.getElementById('emptyStateAmel').style.display='';
   document.getElementById('resultContentAmel').classList.add('hidden');
@@ -1242,7 +1316,7 @@ function renderAmeliorations(){
     return `<div style="display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);">
       <div>
         <select class="chantier-sel" onchange="updateAmel(${i},'niveauActuel',this.value)">${opts}</select>
-        <div style="font-size:11px;color:var(--text-2);margin-top:2px;">${stats.paTotal} :pa: · +${stats.gainNet} :def:</div>
+        <div style="font-size:11px;color:var(--text-2);margin-top:2px;">${stats.paTotal} :pa: · +${stats.gainBrut} :def: maison</div>
       </div>
       <div style="display:flex;align-items:center;gap:4px;">
         <span style="font-size:12px;color:var(--text-2);">×</span>
@@ -1255,11 +1329,20 @@ function renderAmeliorations(){
   updateAmelSummary();
 }
 
+function upgradeContribution(gainBrut) {
+  const points = simulatedHousePoints();
+  const circular = getQCLevel() > 0;
+  if (readObservedDay()?.houses !== undefined && document.getElementById('maisonsApi').checked) {
+    return MH.houseContribution(gainBrut, circular);
+  }
+  return MH.houseContribution(points + gainBrut, circular) - MH.houseContribution(points, circular);
+}
+
 function updateAmelSummary(){
   syncChantiersFromDOM();
-  let defNet=0, paTotal=0;
-  ameliorations.forEach(a=>{const s=calcAmelStats(a);defNet+=s.gainNet;paTotal+=s.paTotal;});
-  document.getElementById('amelDefNette').textContent=defNet+' :def:';
+  let gainBrut=0, paTotal=0;
+  ameliorations.forEach(a=>{const s=calcAmelStats(a);gainBrut+=s.gainBrut;paTotal+=s.paTotal;});
+  document.getElementById('amelDefNette').textContent=upgradeContribution(gainBrut)+' :def:';
   document.getElementById('amelPaTotal').textContent=paTotal+' :pa:';
 }
 
@@ -1271,7 +1354,7 @@ function saveAmelDay(){
 function calculerAmelioration(){
   syncChantiersFromDOM();
   const pu=getChantierLvl('pu')===1;
-  let totalDef=0, totalPa=0;
+  let gainBrut=0, totalPa=0;
   // Agréger par niveau
   const parNiveau={};
   ameliorations.forEach(a=>{
@@ -1285,8 +1368,8 @@ function calculerAmelioration(){
 
   Object.values(parNiveau).sort((a,b)=>a.niveauActuel-b.niveauActuel).forEach(a=>{
     const s=calcAmelStats(a);
-    totalDef+=s.gainNet; totalPa+=s.paTotal;
-    lignesRp.push(`Niv ${a.niveauActuel} → Niv ${a.niveauActuel+1} : ${a.quantite} amélioration${a.quantite>1?'s':''} pour ${s.paTotal} :pa: et ${s.gainNet} :def:`);
+    gainBrut+=s.gainBrut; totalPa+=s.paTotal;
+    lignesRp.push(`Niv ${a.niveauActuel} → Niv ${a.niveauActuel+1} : ${a.quantite} amélioration${a.quantite>1?'s':''} pour ${s.paTotal} :pa: et ${s.gainBrut} :def: maison`);
     s.res.forEach(r=>{
       const k=r.nom;
       if(!allRes[k]) allRes[k]={nom:r.nom, qte:0};
@@ -1296,6 +1379,7 @@ function calculerAmelioration(){
 
   const lignesRes=Object.values(allRes).map(r=>`${r.qte} ${r.nom}`);
 
+  const totalDef=upgradeContribution(gainBrut);
   document.getElementById('res_amelGain').textContent=totalDef+' :def:';
 
   const texte=`[collapse=Détails des améliorations de maison prévues]
@@ -1390,74 +1474,169 @@ const DB_CHANTIERS = [
 
 let selectedChantiers=[];
 
-function coutTransfo(c){
-  const scie=document.getElementById('sel_scie')?.checked?1:0;
-  const manu=document.getElementById('sel_manufacture')?.checked?1:0;
-  const coutUnit=Math.max(1,3-scie-manu);
-  let n=0;
-  n+=(c.ferraille||0)*TRANSFO_PAR_UNITE.ferraille;
-  n+=(c.structure||0)*TRANSFO_PAR_UNITE.structure;
-  n+=(c.planche||0)*TRANSFO_PAR_UNITE.planche;
-  n+=(c.poutre||0)*TRANSFO_PAR_UNITE.poutre;
-  n+=(c.tole||0)*TRANSFO_PAR_UNITE.tole;
-  return n*coutUnit;
+const RESOURCE_KEYS = {
+  ferraille: ['ferraille'], structure: ['structure metallique'],
+  planche: ['planche tordue', 'planche'], poutre: ['poutre'], tole: ['fragment de tole'],
+  pve: ['poignee de vis et ecrous', 'pve'], beton: ['pave de beton'],
+  explo: ['explosif', 'explosifs'], rustine: ['rustine'], detona: ['detonateur']
+};
+
+function bankStock(key, observed) {
+  if (!Array.isArray(observed?.bank)) return observed?.stock?.[key] ?? null;
+  const labels = RESOURCE_KEYS[key];
+  return observed.bank.reduce((sum, item) => sum + (
+    !MH.flag(item.broken) && labels.includes(MH.name(item.name)) ? Number(item.count) || 0 : 0), 0);
+}
+
+function catalogue() {
+  const observed = readObservedDay();
+  const live = Array.isArray(observed?.chantiers) ? observed.chantiers : [];
+  const completed = new Set(observed?.builtNames ?? []);
+  const byName = new Map(DB_CHANTIERS.map(c => [MH.name(c.nom), { ...c, complete: completed.has(MH.name(c.nom)) }]));
+  for (const project of live) {
+    const key = MH.name(project.name);
+    if (!key) continue;
+    const projectName = typeof project.name === 'object' ? project.name.fr : project.name;
+    const base = byName.get(key) ?? { nom: projectName, def: 0, pa: 0, tmp: false, autres: '' };
+    const total = MH.number(project.paCurrent);
+    const remaining = MH.number(project.actions);
+    const invested = total === undefined || remaining === undefined ? 0 : Math.max(0, total - remaining);
+    const quantities = {};
+    const extra = [];
+    const resources = Array.isArray(project.resourcesCurrent) ? project.resourcesCurrent : project.resources;
+    if (Array.isArray(resources)) {
+      for (const field of Object.keys(RESOURCE_KEYS)) quantities[field] = 0;
+      for (const item of resources) {
+        const label = MH.name(item.rsc?.name);
+        const field = Object.keys(RESOURCE_KEYS).find(key => RESOURCE_KEYS[key].includes(label));
+        const count = MH.number(item.amount);
+        if (!count) continue;
+        if (field) quantities[field] += count;
+        else extra.push(count + ' ' + (label || 'ressource'));
+      }
+    }
+    byName.set(key, {
+      ...base, ...quantities, live: true,
+      pa: total === undefined ? base.pa : MH.constructionPA(total, invested, observed.special.workshop ?? 0),
+      def: MH.number(project.def) ?? base.def,
+      tmp: project.temporary == null ? base.tmp : MH.flag(project.temporary),
+      autres: Array.isArray(resources) ? extra.join(', ') : base.autres
+    });
+  }
+  return [...byName.values()];
+}
+
+function escapeHtml(text) {
+  const node = document.createElement('span');
+  node.textContent = text;
+  return node.innerHTML;
+}
+
+function loadSelection() {
+  const day = getDayData(currentProfile, currentDay);
+  selectedChantiers = Array.isArray(day.selection?.items) ? [...day.selection.items] : [];
+  document.getElementById('sel_scie').checked = day.selection?.scie ?? getChantierLvl('scie') > 0;
+  document.getElementById('sel_manufacture').checked = day.selection?.manufacture ?? getChantierLvl('manu') > 0;
+  renderSelectionList();
+  renderSelectionResume();
+}
+
+function saveSelection() {
+  if (!currentProfile) return;
+  const current = getDayData(currentProfile, currentDay);
+  const live = readObservedDay()?.chantiers;
+  const observed = current.myhordesObserved;
+  const selectedKeys = new Set(selectedChantiers.map(MH.name));
+  const updates = { selection: {
+    items: [...selectedChantiers], scie: document.getElementById('sel_scie').checked,
+    manufacture: document.getElementById('sel_manufacture').checked
+  }};
+  if (observed && Array.isArray(live)) {
+    updates.myhordesObserved = { ...observed, chantiers: live.filter(project => selectedKeys.has(MH.name(project.name))) };
+  }
+  setDayData(currentProfile, currentDay, updates);
+  renderSelectionList();
+  renderSelectionResume();
+}
+
+function coutTransfo(c) {
+  return TRANSFO_COST(Object.fromEntries(Object.keys(TRANSFO_PAR_UNITE).map(key => [key, c[key] ?? 0])));
+}
+
+function TRANSFO_COST(requirements) {
+  const scie = Number(document.getElementById('sel_scie').checked);
+  const manu = Number(document.getElementById('sel_manufacture').checked);
+  const observed = readObservedDay();
+  const units = Object.entries(TRANSFO_PAR_UNITE).reduce((sum, [key, ratio]) =>
+    sum + Math.max(0, (requirements[key] ?? 0) - (bankStock(key, observed) ?? 0)) * ratio, 0);
+  return units * Math.max(1, 3 - scie - manu);
 }
 
 function renderSelectionList(){
-  const search=(document.getElementById('selSearch')?.value||'').toLowerCase();
-  const container=document.getElementById('selectionList');
-  const filtered=DB_CHANTIERS.filter(c=>c.nom.toLowerCase().includes(search));
-  if(!filtered.length){container.innerHTML='<div class="empty-state">Aucun chantier trouvé.</div>';return;}
-
-  container.innerHTML=filtered.map(c=>{
-    const isSel=selectedChantiers.includes(c.nom);
-    const pt=coutTransfo(c);
-    const badges=[];
-    if(c.tmp) badges.push(`<span style="font-size:10px;background:#FEF3C7;color:#92400E;padding:1px 6px;border-radius:4px;margin-left:4px;">Temporaire</span>`);
-    if(c.eau<0) badges.push(`<span style="font-size:10px;background:#DBEAFE;color:#1E40AF;padding:1px 6px;border-radius:4px;margin-left:4px;">${c.eau} eau</span>`);
-    if(c.eau>0) badges.push(`<span style="font-size:10px;background:#D1FAE5;color:#065F46;padding:1px 6px;border-radius:4px;margin-left:4px;">+${c.eau} eau</span>`);
-    return `<div style="display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--border);cursor:pointer;${isSel?'background:var(--bg-section);':''}" onclick="toggleChantier('${c.nom.replace(/'/g,"\\'")}')">
-      <input type="checkbox" ${isSel?'checked':''} style="accent-color:var(--green);flex-shrink:0;" onclick="event.stopPropagation();toggleChantier('${c.nom.replace(/'/g,"\\'")}')">
-      <div style="flex:1;min-width:0;">
-        <div style="font-size:13px;font-weight:500;color:var(--text);">${c.nom}${badges.join('')}</div>
-        <div style="font-size:11px;color:var(--text-2);">${c.def} def · ${c.pa} PA + ${pt} PA transfo = <b>${c.pa+pt} PA total</b></div>
-      </div>
-    </div>`;
-  }).join('');
+  const search = MH.name(document.getElementById('selSearch').value);
+  const container = document.getElementById('selectionList');
+  const hideBuilt = document.getElementById('sel_hideBuilt').checked;
+  const filtered = catalogue().filter(c => MH.name(c.nom).includes(search) &&
+    (!hideBuilt || !c.complete || selectedChantiers.includes(c.nom)));
+  container.replaceChildren();
+  if (!filtered.length) {
+    const empty = document.createElement('p');
+    empty.className = 'empty-state';
+    empty.textContent = 'Aucun chantier trouvé.';
+    container.append(empty);
+  }
+  for (const c of filtered) {
+    const row = document.createElement('label');
+    row.className = 'catalog-row';
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = selectedChantiers.includes(c.nom);
+    checkbox.addEventListener('change', () => toggleChantier(c.nom));
+    const label = document.createElement('span');
+    label.textContent = c.nom;
+    const detail = document.createElement('small');
+    const notes = [c.complete ? 'Construit' : c.live ? 'Via MyHordes' : 'Catalogue', c.tmp ? 'Temporaire' : '', c.eau ? c.eau + ' eau' : ''].filter(Boolean);
+    detail.textContent = `${c.def} déf. · ${c.pa} PA construction · ${coutTransfo(c)} PA de transformation estimés · ${notes.join(' · ')}`;
+    label.append(detail);
+    row.append(checkbox,label);
+    container.append(row);
+  }
 }
 
 function toggleChantier(nom){
   const idx=selectedChantiers.indexOf(nom);
   if(idx===-1) selectedChantiers.push(nom);
   else selectedChantiers.splice(idx,1);
-  renderSelectionList();
-  renderSelectionResume();
+  saveSelection();
 }
 
 function renderSelectionResume(){
   const empty=document.getElementById('emptyStateSel');
   const resume=document.getElementById('selectionResume');
-  if(!selectedChantiers.length){empty.style.display='';resume.classList.add('hidden');return;}
+  const available = catalogue();
+  const chantiers = selectedChantiers.map(nom=>available.find(c=>c.nom===nom)).filter(Boolean);
+  if(!chantiers.length){empty.style.display='';resume.classList.add('hidden');return;}
   empty.style.display='none';resume.classList.remove('hidden');
 
-  const chantiers=selectedChantiers.map(nom=>DB_CHANTIERS.find(c=>c.nom===nom)).filter(Boolean);
   let paC=0,paTr=0,defTot=0,eauTot=0;
   const obj={ferraille:0,structure:0,planche:0,poutre:0,tole:0,beton:0,explo:0,pve:0,rustine:0,detona:0};
   const autresList=[],alertes=[];
 
   chantiers.forEach(c=>{
-    const pt=coutTransfo(c);
-    paC+=c.pa; paTr+=pt; defTot+=c.def; eauTot+=(c.eau||0);
+    if (c.complete) return;
+    paC+=c.pa; defTot+=c.def; eauTot+=(c.eau||0);
     obj.ferraille+=(c.ferraille||0); obj.structure+=(c.structure||0);
     obj.planche  +=(c.planche  ||0); obj.poutre   +=(c.poutre   ||0);
     obj.tole     +=(c.tole     ||0); obj.beton    +=(c.beton    ||0);
     obj.explo    +=(c.explo    ||0); obj.pve      +=(c.pve      ||0);
     obj.rustine  +=(c.rustine  ||0); obj.detona   +=(c.detona   ||0);
     if(c.autres) autresList.push(`${c.nom} : ${c.autres}`);
-    if(c.tmp) alertes.push(`⚠ <b>${c.nom}</b> est temporaire (1 jour)`);
-    if(c.eau<0) alertes.push(`💧 <b>${c.nom}</b> consomme ${Math.abs(c.eau)} eau`);
-    if(c.eau>0) alertes.push(`💧 <b>${c.nom}</b> produit ${c.eau} eau`);
+    if(c.tmp) alertes.push(`⚠ <b>${escapeHtml(c.nom)}</b> est temporaire (1 jour)`);
+    if(c.eau<0) alertes.push(`💧 <b>${escapeHtml(c.nom)}</b> consomme ${Math.abs(c.eau)} eau`);
+    if(c.eau>0) alertes.push(`💧 <b>${escapeHtml(c.nom)}</b> produit ${c.eau} eau`);
   });
+
+  paTr = TRANSFO_COST(obj);
 
   if(obj.pve>0)    alertes.push(`⚠ Ressource rare : <b>${obj.pve} PVE</b>`);
   if(obj.beton>0)  alertes.push(`⚠ Ressource rare : <b>${obj.beton} béton</b>`);
@@ -1485,18 +1664,37 @@ function renderSelectionResume(){
   if(obj.pve>0)       lignesObj.push(`<b>${obj.pve}</b> PVE`);
   if(obj.rustine>0)   lignesObj.push(`<b>${obj.rustine}</b> rustines`);
   if(obj.detona>0)    lignesObj.push(`<b>${obj.detona}</b> détonateurs`);
-  autresList.forEach(a=>lignesObj.push(a));
+  autresList.forEach(a=>lignesObj.push(escapeHtml(a)));
   document.getElementById('sel_objets').innerHTML=lignesObj.map(l=>`<div>${l}</div>`).join('')||'<div style="color:var(--text-3);font-style:italic">Aucun objet requis.</div>';
 
-  document.getElementById('selectedList').innerHTML=chantiers.map(c=>`
-    <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--border);font-size:13px;">
-      <span style="color:var(--text)">${c.nom}${c.tmp?' <span style="font-size:10px;color:#92400E">(tmp)</span>':''}</span>
-      <span style="color:var(--text-2);font-size:12px;white-space:nowrap;margin-left:8px;">${c.def} def · ${c.pa+coutTransfo(c)} PA
-        <button onclick="toggleChantier('${c.nom.replace(/'/g,"\\'")}');event.stopPropagation();" style="background:none;border:none;cursor:pointer;color:var(--red);margin-left:6px;font-size:13px;">✕</button>
-      </span>
-    </div>`).join('');
+  const stockNode = document.getElementById('sel_stock');
+  const observed = readObservedDay();
+  stockNode.hidden = !Array.isArray(observed?.bank) && !observed?.stock;
+  if (!stockNode.hidden) {
+    const shortages = Object.entries(obj).filter(([key, count]) => count > bankStock(key, observed))
+      .map(([key, count]) => `${count - bankStock(key, observed)} ${RESOURCE_KEYS[key][0]}`);
+    stockNode.textContent = shortages.length ? 'Manque en banque : ' + shortages.join(', ') :
+      'Les ressources suivies sont disponibles en banque.';
+  }
 
-  const lignesBB=chantiers.map(c=>`${c.nom} : ${c.def} :def: — ${c.pa+coutTransfo(c)} :pa:${c.tmp?' (temporaire)':''}`);
+  const selected = document.getElementById('selectedList');
+  selected.replaceChildren();
+  for (const c of chantiers) {
+    const row = document.createElement('div');
+    row.className = 'chantier-row';
+    const label = document.createElement('span');
+    label.textContent = c.complete ? c.nom + ' · Déjà construit' : `${c.nom} · ${c.def} déf. · ${c.pa} PA`;
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'small-btn';
+    remove.textContent = 'Retirer';
+    remove.setAttribute('aria-label', 'Retirer ' + c.nom);
+    remove.addEventListener('click', () => toggleChantier(c.nom));
+    row.append(label, remove);
+    selected.append(row);
+  }
+
+  const lignesBB=chantiers.filter(c => !c.complete).map(c=>`${c.nom} : ${c.def} :def: — ${c.pa} :pa: construction${c.tmp?' (temporaire)':''}`);
   const eauLine=eauTot!==0?`\nSolde eau : ${eauTot>0?'+':''}${eauTot}`:'';
   const texte=`[rp=Chantiers :build:]
 ${lignesBB.join('\n')}
@@ -1507,6 +1705,84 @@ Total PA : ${paC+paTr} :pa: (dont ${paTr} :pa: de transfo)${eauLine}
   document.getElementById('texteOutputSel').textContent=texte.trim();
 }
 
+function renderCitySummary() {
+  const observed = readObservedDay();
+  const metric = (id, value) => document.getElementById(id).textContent = value ?? '—';
+  metric('metricCity', getProfile(currentProfile).name + ' · J' + currentDay);
+  metric('metricDefense', observed?.total);
+  metric('metricAttack', observed?.max === undefined ? undefined :
+    observed.min === undefined ? observed.max : observed.min + '–' + observed.max);
+  metric('metricWater', observed?.water);
+  const redSouls = document.getElementById('redSoulsBank');
+  redSouls.hidden = observed?.redSoulsInBank === undefined;
+  if (!redSouls.hidden) redSouls.textContent = 'Âmes rouges visibles en banque : ' + observed.redSoulsInBank +
+    '. Le jeu compte aussi les autres inventaires.';
+  const updated = getProfile(currentProfile).myhordes?.fetchedAt;
+  const stamp = updated && getProfile(currentProfile).myhordes?.town?.days === currentDay
+    ? ' · relevé à ' + new Date(updated).toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'}) : '';
+  const notes = {
+    myhBuildingNote: 'Les niveaux observés ont été importés. Le vote du soir reste une prévision.',
+    myhDefenseNote: observed?.door === undefined ? 'Données de ville relevées via MyHordes.' :
+      'Porte relevée ' + (observed.door ? 'ouverte' : 'fermée') + '. Choisis son état prévu au moment de l’attaque.',
+    myhPaNote: 'La présence en ville et les objets visibles en banque sont relevés via MyHordes. Les PA déjà dépensés, les ouvriers affectés et les bonus prévus sont à renseigner.',
+    myhCatalogNote: Array.isArray(observed?.chantiers) ? 'PA et recettes dynamiques pour les chantiers exposés par MyHordes.' :
+      'Les chantiers construits et la banque sont relevés via MyHordes. Les autres coûts proviennent du catalogue.'
+  };
+  for (const [id, text] of Object.entries(notes)) {
+    const node = document.getElementById(id);
+    node.hidden = !observed;
+    node.textContent = text + (id === 'myhDefenseNote' ? stamp : '');
+  }
+}
+
+function autoFillDay(previous, observed) {
+  const setDefined = (target, fields) => {
+    for (const [key, value] of Object.entries(fields)) if (value !== undefined) target[key] = value;
+    return target;
+  };
+  const maxLevel = Object.fromEntries(CHANTIERS_DEF.map(c => [c.id, c.vals.length - 1])
+    .concat(CHANTIERS_MODIF.map(c => [c.id, c.levels.length - 1])));
+  const chantiers = { ...previous.chantiers };
+  for (const [key, max] of Object.entries(maxLevel)) {
+    if (observed.levels[key] !== undefined) chantiers[key] = Math.min(max, observed.levels[key]);
+  }
+  const pa = setDefined({ ...previous.pa }, observed.pAs);
+  const prevision = setDefined({ ...previous.prevision }, {
+    estim: observed.max, estimMin: observed.min,
+    defBase: observed.base, defChantiers: observed.build,
+    nbOD: observed.items, nbGardiens: observed.guardians, defAmes: observed.souls
+  });
+  const selection = setDefined({ ...previous.selection }, {
+    scie: chantiers.scie === undefined ? undefined : chantiers.scie > 0,
+    manufacture: chantiers.manu === undefined ? undefined : chantiers.manu > 0
+  });
+  const { bank, buildings, housing, chantiers: live, ...myhordesObserved } = observed;
+  if (Array.isArray(bank)) {
+    myhordesObserved.stock = Object.fromEntries(Object.keys(RESOURCE_KEYS).map(key => [key, bankStock(key, observed)]));
+  }
+  if (observed.max !== undefined) prevision.estimAvecAmes = true;
+  if (prevision.maisonsApi !== false && Array.isArray(housing) &&
+      housing.every(resident => MAISON_DEF_NIV.includes(resident.base))) {
+    const houses = { c: {}, g: {}, h: {} };
+    for (const resident of housing) {
+      const level = MAISON_DEF_NIV.indexOf(resident.base);
+      const group = houses[resident.guardian ? 'g' : resident.hero ? 'c' : 'h'];
+      group[level] = (group[level] ?? 0) + 1;
+    }
+    prevision.maisons = houses;
+  }
+  if (Array.isArray(live)) {
+    const selected = new Set((selection.items ?? []).map(MH.name));
+    myhordesObserved.chantiers = live.filter(project => selected.has(MH.name(project.name)));
+  }
+  return { ...previous, chantiers, pa, prevision, selection, myhordesObserved };
+}
+
+for (const field of document.querySelectorAll('.field')) {
+  const label = field.querySelector(':scope > label');
+  const input = field.querySelector(':scope > input[id], :scope > select[id]');
+  if (label && input && !label.htmlFor) label.htmlFor = input.id;
+}
 load();refreshProfileSelect();loadProfile();
 
 const myhDialog = document.getElementById('myhDialog');
@@ -1645,8 +1921,11 @@ async function syncMyHordes(userkey) {
     const match = linked || (sameName.length === 1 ? sameName[0] : undefined);
     const id = match?.[0] ?? ('p_myhordes_' + town.id);
     const previous = match?.[1] ?? { name: town.city.name, days: {} };
+    const previousDay = previous.days?.[town.days] ??
+      { chantiers: previous.days?.[town.days - 1]?.chantiers };
     const profile = {
       ...previous, myhordesTownId: town.id, lastDay: town.days,
+      days: { ...previous.days, [town.days]: autoFillDay(previousDay, MH.read(town)) },
       myhordes: { fetchedAt: new Date().toISOString(), town }
     };
     const updated = { ...data, profiles: { ...data.profiles, [id]: profile } };
@@ -1684,4 +1963,5 @@ async function syncMyHordes(userkey) {
   }
 }
 </script>
+</body>
 </html>
