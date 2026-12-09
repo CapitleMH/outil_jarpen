@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Les outils reliques de la jarpen</title>
+<title>Les reliques de la Sainte-Järpen</title>
 <style>
 /* ── RESET ── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -249,7 +249,7 @@
 
 <!-- TOPBAR -->
 <header class="topbar">
-  <span class="topbar-title"><img class="table-mark" src="./sainte-table.gif" width="24" height="24" alt=""> <span>Les outils reliques de la jarpen</span></span>
+  <span class="topbar-title"><img class="table-mark" src="./sainte-table.gif" width="24" height="24" alt=""> <span>Les reliques de la Sainte-Järpen</span></span>
   <button class="small-btn" id="guideOpen" type="button">Guide</button>
   <button class="small-btn" id="bankOpen" type="button" hidden>Banque</button>
   <select class="profile-select" id="profileSelect" aria-label="Ville" onchange="loadProfile()">
@@ -288,8 +288,8 @@
 
 <section class="hero" aria-labelledby="jarpen-title">
   <div class="hero-inner">
-    <div class="hero-kicker">La Sainte Table</div>
-    <h1 id="jarpen-title">Le registre de la Sainte Jarpen</h1>
+    <div class="hero-kicker" id="heroKicker">La Sainte Table</div>
+    <h1 id="jarpen-title">Les reliques de la Sainte-Järpen</h1>
     <p>Préparer les chantiers et la défense de la prochaine nuit.</p>
   </div>
 </section>
@@ -326,7 +326,7 @@
       <div class="two-col">
         <div>
           <div class="card">
-            <h2 class="card-title">Chantiers défensifs</h2>
+            <h2 class="card-title" id="defensiveWorksTitle">Chantiers défensifs</h2>
             <div id="chantiersList"></div>
           </div>
           <div class="card">
@@ -366,36 +366,36 @@
             <div class="section-box">
               <div class="section-box-title">Attaque</div>
               <div class="inline2">
-                <div class="field"><label for="estimMin">Estimation basse</label><input type="number" id="estimMin" min="0" placeholder="Non renseignée" oninput="saveDay()"></div>
-                <div class="field"><label for="estim">Estimation haute</label><input type="number" id="estim" min="0" value="0" oninput="saveDay()"></div>
+                <div class="field"><label for="estimMin">Estimation basse</label><input type="number" id="estimMin" min="0" placeholder="Non renseignée" oninput="saveDay(this.id)"></div>
+                <div class="field"><label for="estim">Estimation haute</label><input type="number" id="estim" min="0" value="0" oninput="saveDay(this.id)"></div>
               </div>
+              <p class="field-hint" id="attackSource"></p>
               <div class="inline2">
                 <div class="field"><label for="risque">Marge retranchée de la fourchette (%)</label><input type="number" id="risque" min="0" max="100" value="0" oninput="saveDay()"></div>
-                <p class="field-hint">Prévision calculée porte fermée.</p>
+                <div class="field"><label for="defHab">Défense individuelle minimale</label><input type="number" id="defHab" min="0" value="0" oninput="saveDay()"></div>
               </div>
-              <label class="checkbox-row"><input type="checkbox" id="estimAvecAmes" onchange="toggleSoulFields();saveDay()" checked> Estimation de la tour de guet (âmes rouges déjà prises en compte)</label>
-              <div class="inline2" id="soulsScenario" hidden>
-                <div class="field"><label for="amesRouges">Âmes rouges attendues dans la ville et l’Outre-Monde</label><input type="number" id="amesRouges" min="0" value="0" oninput="saveDay()"></div>
-                <div class="field"><label for="plafondAmes">Bonus maximal lié aux âmes (%)</label><input type="number" id="plafondAmes" min="0" value="20" oninput="saveDay()"></div>
-              </div>
-              <div class="field"><label>Défense individuelle minimale (repère)</label><input type="number" id="defHab" min="0" value="0" oninput="saveDay()"></div>
+              <div class="field"><label for="amesRouges">Âmes rouges certaines</label><input type="number" id="amesRouges" min="0" step="1" value="0" oninput="saveDay()"></div>
+              <label class="checkbox-row"><input type="checkbox" id="inclureAmesPotentielles" onchange="toggleSoulFields();saveDay()"> Prendre en compte les âmes potentielles</label>
+              <div class="field" id="soulsScenario" hidden><label for="amesPotentielles">Âmes potentiellement rouges</label><input type="number" id="amesPotentielles" min="0" step="1" value="0" oninput="saveDay()"></div>
+              <p class="field-hint">Chaque âme rouge augmente l’attaque de 4 %, ou de 2 % avec la SPA niveau 2 ou plus. Le maximum est de 20 %. Une âme purifiée perd son effet sur l’attaque.</p>
             </div>
 
             <div class="section-box">
               <h3 class="section-box-title">Défense de la ville</h3>
               <dl class="defense-releve" id="defenseReleve" hidden aria-label="Défense relevée dans MyHordes"></dl>
-              <div class="field"><label>Défense des chantiers existants</label><input type="number" id="defChantiers" min="0" value="0" oninput="saveDay()"></div>
+              <div class="field"><label for="defChantiers">Défense des chantiers existants</label><div class="defense-input"><input type="number" id="defChantiers" min="0" placeholder="Déduite des chantiers suivis" oninput="saveDay()"><img src="./def.gif" alt="défense"></div></div>
               <div class="inline3">
                 <div class="field"><label>ODs en banque</label><input type="number" id="nbOD" min="0" value="0" oninput="saveDay()"></div>
                 <div class="field"><label>ODs prévus</label><input type="number" id="nbODPrevus" min="0" value="0" oninput="saveDay()"></div>
                 <div class="field"><label>Nombre de gardiens</label><input type="number" id="nbGardiens" min="0" value="0" oninput="saveDay()"></div>
               </div>
-              <div class="field"><label for="defBase">Défense de base</label><input type="number" id="defBase" min="0" value="10" oninput="saveDay()"></div>
-              <div class="field"><label for="defAmes" id="soulDefenseLabel">Défense des âmes purifiées</label><input type="number" id="defAmes" min="0" value="0" oninput="saveDay()"></div>
+              <label class="checkbox-row"><input type="checkbox" id="murailleConstruite" onchange="saveDay(this.id)"> Muraille construite</label>
+              <div class="field"><label for="defAmes">Défense des âmes purifiées</label><div class="defense-input"><input type="number" id="defAmes" min="0" placeholder="Non renseignée" oninput="saveDay(this.id)"><img src="./def.gif" alt="défense"></div></div>
+              <p class="field-hint" id="soulDefenseSource" hidden>Ce relevé inclut les âmes purifiées dans le total. Tu peux renseigner leur contribution.</p>
             </div>
 
             <div class="section-box">
-              <h3 class="section-box-title">Maisons au jour sélectionné</h3>
+              <h3 class="section-box-title">Habitations</h3>
               <div id="residencesSection" hidden>
                 <div class="field"><label for="residencesSearch">Rechercher un citoyen</label>
                   <input id="residencesSearch" type="search" placeholder="Pseudo">
@@ -417,7 +417,7 @@
                 <tbody id="maisonsTableBody"></tbody>
               </table>
               </details>
-              <div class="maisons-total" id="maisonsTotal">Def maisons : <span>0</span> :def:</div>
+              <div class="maisons-total" id="maisonsTotal">Défense des habitations · <span>0</span> <img class="defense-icon" src="./def.gif" alt="défense"></div>
             </div>
 
             <div class="section-box">
@@ -687,8 +687,8 @@
 
 <footer class="site-footer">
   <strong>Outil communautaire indépendant</strong>
-  <p>Les outils reliques de la jarpen est un site non officiel, sans affiliation avec MyHordes ni son équipe. Son interface est propre à la communauté Jarpen.</p>
-  <p>Le pictogramme PA, le sprite de la table et les icônes de chantiers et d’objets proviennent des <a href="https://gitlab.com/eternaltwin/myhordes/myhordes/-/tree/master/assets/img" target="_blank" rel="noopener noreferrer">ressources graphiques de MyHordes</a>. Sprites de MyHordes et de ses auteurs, regroupés en planches pour l’affichage sous <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a>. Les données de référence du catalogue proviennent de <a href="https://github.com/Zenoo/zen-hordes/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Zen Hordes (licence MIT)</a>.</p>
+  <p>Le site Les reliques de la Sainte-Järpen est un outil non officiel, sans affiliation avec MyHordes ni son équipe. Son interface est propre à la communauté Järpen.</p>
+  <p>Les pictogrammes PA et défense, le sprite de la table et les icônes de chantiers et d’objets proviennent des <a href="https://gitlab.com/eternaltwin/myhordes/myhordes/-/tree/master/assets/img" target="_blank" rel="noopener noreferrer">ressources graphiques de MyHordes</a>. Sprites de MyHordes et de ses auteurs, regroupés en planches pour l’affichage sous <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a>. Les données de référence du catalogue proviennent de <a href="https://github.com/Zenoo/zen-hordes/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Zen Hordes (licence MIT)</a>.</p>
 </footer>
 </div>
 
@@ -696,7 +696,7 @@
 <div class="modal-bg hidden" id="modalCreate">
   <div class="modal">
     <h3>Nouvelle ville</h3>
-    <div class="field"><label>Nom de la ville</label><input type="text" id="newProfileName" placeholder="Ex: Jarpen"></div>
+    <div class="field"><label>Nom de la ville</label><input type="text" id="newProfileName" placeholder="Ex: Järpen"></div>
     <div class="modal-btns">
       <button onclick="closeModal('create')">Annuler</button>
       <button class="btn-confirm" onclick="createProfile()">Créer</button>
@@ -744,8 +744,7 @@ const CHANTIERS_MODIF = [
   {id:'ad',  name:'Ajustement Défensif (AD)',    levels:['Non construit','Base','Niveau 1','Niveau 2','Niveau 3'], coef:[0,.10,.11,.12,.13]},
   {id:'qc',  name:'Quartier Circulaire (QC)',    levels:['Non construit','Construit']},
   {id:'hf',  name:'Habitations Fortifiées (HF)', levels:['Non construit','Construit']},
-  {id:'spa', name:'Source Purificatrice (SPA)',  levels:['Non construit','Base (5/âme)','Niveau 1 (10/âme)','Niveau 2 (20/âme)']},
-  {id:'scie',name:'Scie du transformateur',       levels:['Sans scie','Équipée']},
+  {id:'spa', name:'Source purificatrice d’âme (SPA)', levels:['Non construite','Base · 4 % par âme rouge','Niveau 1 · 4 % par âme rouge','Niveau 2 · 2 % par âme rouge','Niveau 3 · 2 % par âme rouge']},
   {id:'manu',name:'Manufacture',                 levels:['Non construite','Construite']},
   {id:'pu',  name:"Plan d'urbanisme (PU)",       levels:['Non construit','Construit']},
 ];
@@ -791,6 +790,7 @@ function refreshProfileSelect(){
 function loadProfile(){
   currentProfile=document.getElementById('profileSelect').value||null;
   currentDay=currentProfile?(getProfile(currentProfile).lastDay||1):1;
+  updateCityHero();
   const has=!!currentProfile;
   document.getElementById('dayNav').style.display=has?'flex':'none';
   document.getElementById('btnDelete').style.display=has?'':'none';
@@ -808,9 +808,16 @@ function loadProfile(){
   if(has){inheritDay(currentProfile,currentDay);renderAll();}
 }
 
+function updateCityHero() {
+  const town = getProfile(currentProfile);
+  document.getElementById('heroKicker').textContent = town ? 'Les reliques de la Järpen' : 'La Sainte Table';
+  document.getElementById('jarpen-title').textContent = town ? town.name + ' – Jour ' + currentDay : document.title;
+}
+
 function changeDay(d){
   const nd=currentDay+d;if(nd<1)return;
   currentDay=nd;getProfile(currentProfile).lastDay=currentDay;save();
+  updateCityHero();
   inheritDay(currentProfile,currentDay);renderAll();
 }
 
@@ -918,7 +925,7 @@ function updateVoteSelect(){
       if(prev===c.id)o.selected=true;sel.appendChild(o);
     }
   });
-  ['fdd','ad'].forEach(id=>{
+  ['fdd','ad','spa'].forEach(id=>{
     const c=CHANTIERS_MODIF.find(x=>x.id===id),lvl=ch[id]??0;
     if(lvl>=1&&lvl<c.levels.length-1){
       const o=document.createElement('option');o.value=id;o.textContent=c.name;
@@ -956,6 +963,7 @@ function updateVoteDetails(){
     let gainTxt='';
     if(vote==='fdd')gainTxt=modC.multi[curLvl]+'× → '+modC.multi[newLvl]+'×';
     else if(vote==='ad')gainTxt='+'+Math.round(modC.coef[curLvl]*100)+'% → +'+Math.round(modC.coef[newLvl]*100)+'%';
+    else if(vote==='spa')gainTxt=modC.levels[newLvl];
     gainField.classList.remove('hidden');gainField.textContent=gainTxt;
     setDayData(currentProfile,currentDay,{voteNiveau:newLvl});
   }
@@ -993,22 +1001,41 @@ function renderRecap(){
 
 /* ── PRÉVISION ── */
 const DEFENSE_DEFAULTS = {
-  estim: 0, estimMin: '', risque: 0, defHab: 0, defBase: 10, defChantiers: 0,
-  nbOD: 0, nbODPrevus: 0, nbGardiens: 0, defAmes: 0, nbRenforts: 0,
-  amesRouges: 0, plafondAmes: 20, reacteurActif: '0', reacteurPerte: 150
+  estim: 0, estimMin: '', risque: 0, defHab: 0, defChantiers: '',
+  nbOD: 0, nbODPrevus: 0, nbGardiens: 0, defAmes: '', nbRenforts: 0,
+  amesRouges: 0, amesPotentielles: 0, reacteurActif: '0', reacteurPerte: 150
 };
+
+function importedBound(prevision, observed, id) {
+  const apiValue = id === 'estim' ? observed?.max : observed?.min;
+  return prevision[id + 'Importee'] ?? (apiValue !== undefined &&
+    MH.number(prevision[id] ?? apiValue) === apiValue && prevision.estimAvecAmes !== false);
+}
+
+function showAttackSource(p, observed) {
+  const imported = ['estim','estimMin'].some(id => importedBound(p, observed, id));
+  document.getElementById('attackSource').textContent = imported
+    ? 'Pour une borne importée, le calcul suppose que les âmes certaines saisies correspondent à celles déjà comptées dans le relevé.'
+    : 'Saisis les bornes en nombre de zombies, hors bonus des âmes rouges.';
+}
 
 function loadPrevisionFields(){
   const p = getDayData(currentProfile, currentDay).prevision || {};
   const observed = readObservedDay();
+  const wall = MH.wallReading(observed);
   renderDefenseReading(observed);
   for (const [id, fallback] of Object.entries(DEFENSE_DEFAULTS)) document.getElementById(id).value = p[id] ?? fallback;
-  document.getElementById('soulDefenseLabel').textContent = observed?.total !== undefined && observed?.souls === undefined
-    ? 'Défense des âmes à ajouter au relevé' : 'Défense des âmes purifiées';
+  if (p.murailleConstruite === undefined && wall.built && p.defChantiers != null) {
+    document.getElementById('defChantiers').value = Math.max(0, p.defChantiers - wall.defense);
+  }
+  document.getElementById('murailleConstruite').checked = p.murailleConstruite ?? wall.built ?? (p.defBase > 10);
+  document.getElementById('defAmes').value = p.defAmes ?? observed?.souls ?? '';
+  document.getElementById('soulDefenseSource').hidden = observed?.total === undefined || observed.souls !== undefined;
   document.getElementById('maisonsApiField').hidden = observed?.houses === undefined;
   document.getElementById('maisonsApi').checked = observed?.houses !== undefined && p.maisonsApi !== false;
-  document.getElementById('estimAvecAmes').checked = p.estimAvecAmes !== false;
+  document.getElementById('inclureAmesPotentielles').checked = Boolean(p.inclureAmesPotentielles);
   toggleSoulFields();
+  showAttackSource(p, observed);
   toggleReacteur();
   loadMaisonsFields(p.maisons);
   document.getElementById('emptyState').style.display = '';
@@ -1016,31 +1043,38 @@ function loadPrevisionFields(){
 }
 
 function toggleSoulFields(){
-  document.getElementById('soulsScenario').hidden = document.getElementById('estimAvecAmes').checked;
+  document.getElementById('soulsScenario').hidden = !document.getElementById('inclureAmesPotentielles').checked;
 }
 
 function toggleReacteur(){
   document.getElementById('reacteurField').classList.toggle('hidden', document.getElementById('reacteurActif').value === '0');
 }
 
-function saveDay(){
+function saveDay(changed){
   if (!currentProfile) return;
+  const previous = getDayData(currentProfile, currentDay).prevision || {};
+  const observed = readObservedDay();
   const p = {};
   for (const [id, fallback] of Object.entries(DEFENSE_DEFAULTS)) {
     const value = document.getElementById(id).value;
     p[id] = typeof fallback === 'string' ? value : Math.max(0, Number(value) || 0);
   }
+  for (const id of ['estim','estimMin']) p[id + 'Importee'] = changed !== id && importedBound(previous, observed, id);
+  p.murailleConstruite = document.getElementById('murailleConstruite').checked;
+  p.murailleModifiee = changed === 'murailleConstruite' || Boolean(previous.murailleModifiee);
+  p.amesPurifieesModifiees = changed === 'defAmes' ? p.defAmes !== '' : Boolean(previous.amesPurifieesModifiees);
+  p.inclureAmesPotentielles = document.getElementById('inclureAmesPotentielles').checked;
   p.maisons = getMaisonsData();
   p.maisonsApi = document.getElementById('maisonsApi').checked;
-  p.estimAvecAmes = document.getElementById('estimAvecAmes').checked;
   setDayData(currentProfile, currentDay, { prevision: p });
+  showAttackSource(p, observed);
 }
 
 function calculer(){
   const dd = getDayData(currentProfile, currentDay);
   const ch = dd.chantiers || {};
   const observed = readObservedDay();
-  const field = id => Math.max(0, Number(document.getElementById(id).value) || 0);
+  const field = id => Math.max(0, MH.number(document.getElementById(id).value) ?? 0);
   const vote = dd.voteSoir;
   const defenseVote = CHANTIERS_DEF.find(c => c.id === vote);
   const nextLevel = (id, max) => {
@@ -1056,8 +1090,8 @@ function calculer(){
   }
   const bank = field('nbOD');
   const moreItems = field('nbODPrevus');
-  const observedFdd = observed?.levels.fdd ?? 0;
-  const observedAd = observed?.levels.ad ?? 0;
+  const observedFdd = observed?.levels?.fdd ?? 0;
+  const observedAd = observed?.levels?.ad ?? 0;
   const observedItemFactor = observed?.itemFactor ?? MH.itemScale(observedFdd);
   const fddLevel = nextLevel('fdd', 4);
   const fdd = fddLevel === observedFdd ? observedItemFactor : MH.itemScale(fddLevel);
@@ -1067,51 +1101,63 @@ function calculer(){
   const adLevel = nextLevel('ad', 4);
   const scale = adLevel === observedAd ? observedScale : MH.scale(adLevel);
   const observedBase = observed?.base ?? 10;
-  const remaining = observed?.total === undefined ? 0 :
-    Math.round(observed.total / observedScale) - observedBase - (observed.build ?? 0) -
-    Math.floor((observed.items ?? 0) * observedItemFactor) -
-    (observed.guardianDefense ?? (observed.guardians ?? 0) * 5) - (observed.houses ?? 0);
+  const wall = MH.wallReading(observed);
+  const soulDefense = field('defAmes');
+  const remaining = MH.unallocatedDefense(observed, observedScale, observedItemFactor, soulDefense);
   const currentVote = defenseVote ? ch[vote] ?? 0 : 0;
   const nominalGain = defenseVote && currentVote > 0
     ? (defenseVote.vals[currentVote + 1] ?? defenseVote.vals[currentVote]) - defenseVote.vals[currentVote] : 0;
   const knownConditionalVote = vote === 'tourelles' || vote === 'lanceGrenade';
-  const baseBuildings = field('defChantiers');
+  const wallDefense = document.getElementById('murailleConstruite').checked
+    ? (wall.built ? wall.defense : MH.wallDefense) : 0;
+  const knownBuildings = CHANTIERS_DEF.reduce((total, project) => total + (project.vals[ch[project.id]] ?? 0), 0);
+  const cityBuildings = MH.number(document.getElementById('defChantiers').value) ?? knownBuildings;
+  const baseBuildings = Math.max(0, cityBuildings) + wallDefense;
   const guard = field('nbGardiens') * 5;
   const low = MH.number(document.getElementById('estimMin').value);
+  const certainSouls = Math.floor(field('amesRouges'));
+  const potentialSouls = document.getElementById('inclureAmesPotentielles').checked ? Math.floor(field('amesPotentielles')) : 0;
+  const prevision = dd.prevision || {};
+  const observedLevel = Math.max(0, (observed?.levels?.spa ?? ch.spa ?? 0) - 1);
+  const observedSoulFactor = MH.redSoulFactor(certainSouls, observedLevel);
   const plan = {
-    max, min: low, margin: field('risque') / 100, redSouls: document.getElementById('estimAvecAmes').checked ? 0 : field('amesRouges'), soulCap: 1 + field('plafondAmes') / 100,
-    purifierLevel: (ch.spa ?? 0) - 1, base: field('defBase'),
+    max, min: low, margin: field('risque') / 100, redSouls: certainSouls + potentialSouls,
+    maxFactor: importedBound(prevision, observed, 'estim') ? observedSoulFactor : 1,
+    minFactor: importedBound(prevision, observed, 'estimMin') ? observedSoulFactor : 1,
+    purifierLevel: nextLevel('spa', 4) - 1, base: observedBase,
     buildings: baseBuildings + nominalGain, items: Math.floor((bank + moreItems) * fdd), guards: guard,
-    houses, other: remaining - (observed?.souls ?? 0),
-    souls: field('defAmes'), reactorLoss: document.getElementById('reacteurActif').value === '1' ? field('reacteurPerte') : 0,
+    houses, other: remaining,
+    souls: soulDefense, reactorLoss: document.getElementById('reacteurActif').value === '1' ? field('reacteurPerte') : 0,
     scale, open: false, devastated: observed?.devastated
   };
   const result = MH.forecast(plan);
   document.getElementById('resAttaque').textContent = result.attack + ' zombies';
-  document.getElementById('resDefVille').textContent = result.defense + ' déf.';
+  showDefenseValue(document.getElementById('resDefVille'), result.defense);
   const el = document.getElementById('resManque');
   el.textContent = result.overflow + ' zombies';
   el.className = 'rvalue ' + (result.overflow > 0 ? 'danger' : 'ok');
   const lbl = document.getElementById('resManqueLabel');
   lbl.textContent = plan.devastated ? 'Ville dévastée' :
-    result.overflow > 0 ? 'Zombies qui entrent avant la veille' : 'La défense couvre cette estimation';
+    result.overflow > 0 ? 'Zombies qui entrent d’après cette prévision' : 'La défense couvre cette estimation';
   lbl.className = 'status-label ' + (result.overflow > 0 ? 'danger' : 'ok');
-  document.getElementById('resManqueSansAD').textContent = result.required === null ? '—' : result.required + ' :def:';
+  showDefenseValue(document.getElementById('resManqueSansAD'), result.required);
   const warnings = [];
   if (knownConditionalVote && nominalGain > 0) warnings.push('Gain de vote nominal : vérifier l’eau ou les pamplemousses explosifs.');
-  if (observed?.total !== undefined) warnings.push('Base MyHordes relevée avant l’attaque ; les conditions peuvent encore évoluer.');
+  if (observed?.total !== undefined) warnings.push('Défense relevée avant l’attaque. Les conditions peuvent encore évoluer.');
+  if (plan.maxFactor > 1 || plan.minFactor > 1) warnings.push('Pour les bornes importées, le calcul suppose que les âmes certaines sont déjà comptées dans le relevé.');
   if (plan.reactorLoss > 0) warnings.push('Perte du réacteur simulée, selon la valeur saisie.');
   const personal = field('defHab');
   const lines = [
     '[rp=Attaque :zombie:]',
     `Estimation : ${low === undefined ? '—' : low} à ${max} :zombie:`,
-    `Attaque retenue : ${result.attack} :zombie: · porte fermée`,
-    `Débordement avant la veille : ${result.overflow} :zombie:`,
-    ...(personal > 0 ? [`Repère de défense individuelle : ${personal} :def:`] : []),
+    `Âmes rouges retenues : ${plan.redSouls} (${certainSouls} certaines, ${potentialSouls} potentielles) · bonus ${Math.round((MH.redSoulFactor(plan.redSouls, plan.purifierLevel) - 1) * 100)} %`,
+    `Attaque retenue : ${result.attack} :zombie:`,
+    `Débordement prévu : ${result.overflow} :zombie:`,
+    ...(personal > 0 ? [`Défense individuelle minimale : ${personal} :def:`] : []),
     '[/rp]', '[rp=Ville :build:]',
-    `Base : ${plan.base} · chantiers : ${plan.buildings} · maisons : ${houses} · gardiens : ${guard}`,
+    `Base : ${plan.base} :def: · chantiers : ${plan.buildings} :def: · habitations : ${houses} :def: · gardiens : ${guard} :def:`,
     `OD : ${bank} en banque + ${moreItems} prévus, × ${fdd} = ${plan.items} :def:`,
-    `Âmes : ${plan.souls} · autres contributions estimées : ${plan.other}`,
+    `Âmes purifiées : ${plan.souls} :def: · autres contributions estimées : ${plan.other} :def:`,
     `Défense prévue : ${result.defense} :def: (facteur AD × ${scale})`,
     ...(result.required === null ? [] : [`Défense brute à ajouter, avant AD : ${result.required} :def:`]),
     ...warnings, '[/rp]'
@@ -1738,7 +1784,7 @@ function escapeHtml(text) {
 function loadSelection() {
   const day = getDayData(currentProfile, currentDay);
   selectedChantiers = Array.isArray(day.selection?.items) ? [...day.selection.items] : [];
-  document.getElementById('sel_scie').checked = day.selection?.scie ?? getChantierLvl('scie') > 0;
+  document.getElementById('sel_scie').checked = day.selection?.scie ?? Boolean(day.chantiers?.scie);
   document.getElementById('sel_manufacture').checked = day.selection?.manufacture ?? getChantierLvl('manu') > 0;
   renderSelectionList();
   renderSelectionResume();
@@ -1881,7 +1927,7 @@ function renderCitySummary() {
   const observed = readObservedDay();
   const metric = (id, value) => document.getElementById(id).textContent = value ?? '—';
   metric('metricCity', getProfile(currentProfile).name + ' · J' + currentDay);
-  metric('metricDefense', observed?.total);
+  showDefenseValue(document.getElementById('metricDefense'), observed?.total);
   metric('metricAttack', observed?.max === undefined ? undefined :
     observed.min === undefined ? observed.max : observed.min + '–' + observed.max);
   metric('metricWater', observed?.water);
@@ -1910,14 +1956,21 @@ function autoFillDay(previous, observed, priorDay) {
     .concat(CHANTIERS_MODIF.map(c => [c.id, c.levels.length - 1])));
   const chantiers = { ...previous.chantiers };
   for (const [key, max] of Object.entries(maxLevel)) {
-    if (key !== 'scie' && observed.levels[key] !== undefined) chantiers[key] = Math.min(max, observed.levels[key]);
+    if (observed.levels[key] !== undefined) chantiers[key] = Math.min(max, observed.levels[key]);
   }
   const pa = setDefined({ ...previous.pa }, observed.pAs);
+  const wall = MH.wallReading(observed);
   const prevision = setDefined({ ...previous.prevision }, {
-    estim: observed.max, estimMin: observed.min,
-    defBase: observed.base, defChantiers: observed.build,
-    nbOD: observed.items, nbGardiens: observed.guardians, defAmes: observed.souls
+    estim: observed.max, estimMin: observed.max === undefined ? undefined : (observed.min ?? ''),
+    defChantiers: observed.build === undefined ? undefined : Math.max(0, observed.build - wall.defense),
+    nbOD: observed.items, nbGardiens: observed.guardians
   });
+  if (observed.max !== undefined) {
+    prevision.estimImportee = true;
+    prevision.estimMinImportee = observed.min !== undefined;
+  }
+  if (wall.built !== undefined && !prevision.murailleModifiee) prevision.murailleConstruite = wall.built;
+  if (!prevision.amesPurifieesModifiees) prevision.defAmes = observed.souls ?? '';
   const selection = setDefined({ ...previous.selection }, {
     manufacture: chantiers.manu === undefined ? undefined : chantiers.manu > 0
   });
@@ -1925,7 +1978,6 @@ function autoFillDay(previous, observed, priorDay) {
   if (Array.isArray(bank)) {
     myhordesObserved.inventory = TRAVAUX.stock(bank);
   }
-  if (observed.max !== undefined) prevision.estimAvecAmes = true;
   if (prevision.maisonsApi !== false && Array.isArray(housing) &&
       housing.every(resident => MAISON_DEF_NIV.includes(resident.base))) {
     const houses = { c: {}, g: {}, h: {} };
@@ -2034,22 +2086,33 @@ function helpFor(host, text) {
   host.after(chip);
 }
 
+function showDefenseValue(node, value) {
+  node.textContent = value ?? '—';
+  if (value == null) return;
+  const icon = new Image(16, 16);
+  icon.src = './def.gif';
+  icon.alt = 'défense';
+  icon.className = 'defense-icon';
+  node.append(' ', icon);
+}
+
 function renderDefenseReading(observed) {
   const reading = document.getElementById('defenseReleve');
   reading.hidden = observed?.total === undefined;
   reading.replaceChildren();
   if (reading.hidden) return;
   for (const [label, value] of Object.entries({
-    'Total relevé': observed.total, 'Base': observed.base, 'Chantiers': observed.build,
+    'Total relevé': observed.total, 'Base intrinsèque': observed.base, 'Chantiers': observed.build,
     'Maisons': observed.houses, 'Défense des gardiens': observed.guardianDefense,
-    'Objets de défense': observed.items, 'Âmes purifiées': observed.souls
+    'Défense des objets': observed.items === undefined ? undefined : Math.floor(observed.items * (observed.itemFactor ?? MH.itemScale(observed.levels?.fdd ?? 0))),
+    'Âmes purifiées': observed.souls
   })) {
     if (value === undefined) continue;
     const block = document.createElement('div');
     const title = document.createElement('dt');
     const number = document.createElement('dd');
     title.textContent = label;
-    number.textContent = value;
+    showDefenseValue(number, value);
     block.append(title, number);
     reading.append(block);
   }
@@ -2121,6 +2184,7 @@ function renderResidenceWorkbench(openId) {
       renderNamedPlans();updateAmelSummary();
     });
     row.append(form,done);
+    helpFor(done, 'Bloque la sélection d’un nouveau niveau pour cette habitation aujourd’hui. Renseigne le niveau réel séparément.');
     list.append(row);
   }
   renderNamedPlans();
@@ -2238,7 +2302,7 @@ function renderNamedPlans() {
         const day = getDayData(currentProfile, currentDay);
         const spent = { ...day.paMaisonsRealises, [plan.id + ':' + plan.kind]: actual.cost };
         saveHouseRegistry(nextHomes, existing, spent);
-        document.getElementById('namedPlanStatus').textContent = 'Réalisation enregistrée dans Jarpen.';
+        document.getElementById('namedPlanStatus').textContent = 'Réalisation enregistrée dans Järpen.';
         renderResidenceWorkbench();updateMaisonsTotal();updateAmelSummary();
       });
       controls.append(finish);
@@ -2275,25 +2339,19 @@ document.getElementById('namedAdd').addEventListener('click', () => {
 });
 
 const fieldHelpText = {
-  estimMin: 'Borne basse de la tour de guet. Laisse vide si elle n’est pas connue.',
-  estim: 'Borne haute de l’attaque du jour. Actualiser renseigne ce nombre si la tour de guet le fournit.',
-  risque: 'Part de l’écart entre estimation basse et haute à retrancher. À 0 %, Jarpen retient le haut de la fourchette.',
-  estimAvecAmes: 'Coche pour une estimation affichée en jeu : elle inclut déjà les âmes rouges.',
-  amesRouges: 'Compte de toutes les âmes rouges en circulation pour une estimation brute.',
-  plafondAmes: 'Plafond du bonus d’attaque des âmes rouges. La valeur standard est 20 %.',
-  defHab: 'Repère pour la protection individuelle. Il n’est pas soustrait à l’attaque de la ville.',
-  defChantiers: 'Défense actuelle des chantiers, bonus déjà acquis inclus.',
-  nbOD: 'Quantité d’objets de défense déjà en banque avant le multiplicateur FDD.',
-  nbODPrevus: 'Objets de défense supplémentaires que vous pensez déposer avant la nuit.',
+  risque: '% de l’attaque de zombie que vous estimez peu probable d’arriver. À vos risques et périls.',
+  inclureAmesPotentielles: 'Âmes potentielles = âmes dont on n’a pas encore vérifié la couleur mais qui ont passé plus d’une nuit dehors.',
+  defHab: 'Défense totale affichée de la maison la plus faiblement défendue de la ville.',
+  defChantiers: 'Défense actuelle des autres chantiers, bonus acquis inclus. La Muraille est comptée via sa case. Vide, le champ reprend les chantiers défensifs suivis.',
+  nbOD: 'Quantité d’OD déjà en banque avant les retours d’expéditions.',
+  nbODPrevus: 'Quantité d’OD estimée ramenée d’expéditions aujourd’hui.',
   nbGardiens: 'Gardiens attendus en ville lors de l’attaque, à raison de 5 points chacun.',
-  defBase: 'Défense intrinsèque de la ville avant les bonus.',
-  defAmes: 'Contribution des âmes purifiées. En mode XML, sa valeur actuelle est comprise dans le total et ce champ sert à ajouter un supplément.',
+  defAmes: 'Défense des âmes purifiées.',
   maisonsApi: 'Garde le total MyHordes ou décoche pour simuler à partir de la liste des maisons.',
   nbRenforts: 'Points supplémentaires à ajouter à la somme du tableau avant le facteur du Quartier Circulaire.',
-  reacteurActif: 'Active une perte hypothétique pour simuler un scénario défavorable.',
   reacteurPerte: 'Défense brute à retrancher dans le scénario de perte.',
   voteSoir: 'Chantier que tu prévois de voir amélioré au vote de ce soir.',
-  voteNiveau: 'Jarpen prend le prochain niveau, soit une amélioration pour cette nuit.',
+  voteNiveau: 'Järpen prend le prochain niveau, soit une amélioration pour cette nuit.',
   pa_nbOuvriers: 'Citoyens qui consacreront des PA aux travaux selon votre organisation.',
   pa_ouvrierBudget: 'Budget prévisionnel de PA par ouvrier avant les bonus cochés.',
   pa_nbTechs: 'Techniciens prévus pour le travail en ville.',
@@ -2312,7 +2370,7 @@ const fieldHelpText = {
   pa_porte: 'Réserve 1 PA pour une manœuvre de porte.',
   pa_rab: 'PA que les expéditions prévoient de rendre disponibles pour les travaux.',
   pa_erreur: 'Réserve une part du budget pour les imprévus.',
-  sel_scie: 'Réduit de 1 PA le coût estimé de chaque transformation.',
+  sel_scie: 'La scie se trouve cassée et peut être réparée. Une scie utilisable portée par le transformateur économise 1 PA par transformation.',
   sel_manufacture: 'Réduit de 1 PA le coût estimé de chaque transformation.',
   sel_available: 'Filtre les lignes dont les prérequis sont confirmés ou estimés remplis.',
   namedCitizen: 'Choisis le pseudo du citoyen dont tu veux planifier les travaux.',
@@ -2320,7 +2378,7 @@ const fieldHelpText = {
   residencesSearch: 'Filtre les maisons du jour par pseudo.',
   profileSelect: 'Sélectionne le profil local de la ville que tu veux préparer.',
   newProfileName: 'Donne un nom à la ville pour la retrouver dans la barre du haut.',
-  myhUserkey: 'Colle l’ID externe pour les apps de ton profil MyHordes. Le cookie de session garde la connexion trente jours.',
+  myhUserkey: 'Profil → Réglages → Avancé → ID externe pour les apps',
   selSearch: 'Tape un nom pour chercher dans l’arbre. La profondeur indique le niveau de dépendance.'
 };
 
@@ -2329,6 +2387,7 @@ for (const [id, text] of Object.entries(fieldHelpText)) {
   if (input) helpFor(input.labels?.[0] ?? input, text);
 }
 
+helpFor(document.getElementById('defensiveWorksTitle'), 'Construit ce matin, avant le planning.');
 setupPlanning();load();restoreActiveProfile();refreshProfileSelect();loadProfile();
 
 const myhDialog = document.getElementById('myhDialog');
@@ -2361,7 +2420,7 @@ myhLogout.addEventListener('click', async () => {
     });
     if (!response.ok) throw new Error();
   } catch {
-    myhMessage('Le serveur Jarpen n’a pas confirmé la déconnexion.');
+    myhMessage('Le serveur Järpen n’a pas confirmé la déconnexion.');
     return;
   }
   myhConnected = false;
@@ -2417,12 +2476,12 @@ function readMyHordesXml(xml) {
 async function syncMyHordes(userkey) {
   if ((!userkey && !myhConnected) || myhSubmit.disabled) return;
   if (location.protocol === 'file:' || location.hostname.endsWith('.github.io')) {
-    myhMessage('Ouvre Jarpen depuis le serveur Node pour te connecter.');
+    myhMessage('Ouvre Järpen depuis le serveur Node pour te connecter.');
     return;
   }
   myhSubmit.disabled = myhRefresh.disabled = myhLogout.disabled = true;
   myhMessage('Actualisation MyHordes en cours…');
-  let failureMessage = 'Impossible de joindre le serveur Jarpen. Vérifie que la fenêtre PowerShell qui lance Jarpen est toujours ouverte.';
+  let failureMessage = 'Impossible de joindre le serveur Järpen. Vérifie que la fenêtre PowerShell qui lance Järpen est toujours ouverte.';
   try {
     const response = await fetch('/api/myhordes/ville', {
       method: 'POST',
@@ -2430,11 +2489,11 @@ async function syncMyHordes(userkey) {
       body: JSON.stringify(userkey ? { userkey } : {})
     });
     failureMessage = response.ok
-      ? 'Le serveur Jarpen a renvoyé une réponse illisible. Redémarre Jarpen depuis le dossier de la dernière version.'
-      : 'Le serveur Jarpen a répondu avec le code HTTP ' + response.status +
-        '. Vérifie que tu as démarré la dernière version de Jarpen.';
+      ? 'Le serveur Järpen a renvoyé une réponse illisible. Redémarre Järpen depuis le dossier de la dernière version.'
+      : 'Le serveur Järpen a répondu avec le code HTTP ' + response.status +
+        '. Vérifie que tu as démarré la dernière version de Järpen.';
     const payload = await response.json();
-    failureMessage = 'Jarpen a reçu une réponse de MyHordes, mais n’a pas pu lire les données de la ville.';
+    failureMessage = 'Järpen a reçu une réponse de MyHordes, mais n’a pas pu lire les données de la ville.';
     const result = typeof payload?.townXml === 'string' ? readMyHordesXml(payload.townXml) : payload;
     const errors = {
       invalid_userkey: 'Ta userkey MyHordes est invalide.',
@@ -2444,7 +2503,7 @@ async function syncMyHordes(userkey) {
       not_in_game: 'Aucune ville active associée à cette userkey.',
       disabled_feed: 'L’API est désactivée pour cette ville.',
       horde_attacking: 'MyHordes traite l’attaque nocturne. Réessaie plus tard.',
-      invalid_appkey: 'La clé d’application configurée sur le serveur Jarpen est invalide.',
+      invalid_appkey: 'La clé d’application configurée sur le serveur Järpen est invalide.',
       no_active_town: 'Aucune ville active associée à cette userkey.',
       UnknownMap: 'Cette ville est introuvable.',
       ApiDisabled: 'L’API est désactivée pour cette ville.',
@@ -2472,7 +2531,7 @@ async function syncMyHordes(userkey) {
       return;
     }
 
-    failureMessage = 'Jarpen a reçu la ville, mais n’a pas pu mettre à jour le profil local.';
+    failureMessage = 'Järpen a reçu la ville, mais n’a pas pu mettre à jour le profil local.';
     const existing = Object.entries(data.profiles || {});
     const linked = existing.find(([, profile]) => String(profile.myhordesTownId) === String(town.id));
     const sameName = existing.filter(([, profile]) => !profile.myhordesTownId && profile.name === town.city.name);
@@ -2496,7 +2555,7 @@ async function syncMyHordes(userkey) {
       return;
     }
     data = updated;
-    failureMessage = 'La ville a été enregistrée, mais Jarpen n’a pas réussi à ouvrir son profil.';
+    failureMessage = 'La ville a été enregistrée, mais Järpen n’a pas réussi à ouvrir son profil.';
     currentProfile = id;
     refreshProfileSelect();
     loadProfile();

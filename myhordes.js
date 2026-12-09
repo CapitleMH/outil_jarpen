@@ -10,8 +10,7 @@ const MH = (() => {
     ad: ['item_shield', 'ajustement defensif'],
     qc: ['small_strategy', 'quartier circulaire'],
     hf: ['small_city_up', 'habitations fortifiees'],
-    spa: ['item_soul_blue_static', 'source purificatrice'],
-    scie: ['small_saw', 'scie'],
+    spa: ['item_soul_blue_static', 'source purificatrice', 'source purificatrice d ame'],
     manu: ['small_factory', 'manufacture'],
     pu: ['small_urban', 'plan d urbanisme'],
     workshop: ['small_refine', 'atelier'],
@@ -36,6 +35,17 @@ const MH = (() => {
   }
 
   const observedTowns = new WeakMap();
+  const wallDefense = 30;
+  const wallId = '28';
+
+  function wallReading(observed) {
+    if (observed?.wall) return observed.wall;
+    if (!Array.isArray(observed?.builtIds) && !Array.isArray(observed?.builtNames)) {
+      return {built:undefined,defense:0};
+    }
+    const built = observed.builtIds?.includes(wallId) || observed.builtNames?.includes('muraille') || false;
+    return {built,defense:built ? wallDefense : 0};
+  }
 
   function read(town) {
     if (observedTowns.has(town)) return observedTowns.get(town);
@@ -61,7 +71,7 @@ const MH = (() => {
       }));
       for (const [id, aliases] of Object.entries(keys)) {
         const entry = completed.find(building => aliases.includes(icon(building.img ?? building.icon)) ||
-          aliases.includes(name(building.name)));
+          aliases.includes(name(building['name-fr'] ?? building.name)) || (id === 'spa' && String(building.id) === '157'));
         levels[id] = entry ? 1 + entry.level : 0;
       }
       special = {
@@ -88,12 +98,16 @@ const MH = (() => {
       : undefined;
     const bankHas = key => bank?.some(item =>
       (icon(item.img) === 'item_' + key || item.uid === key) && !flag(item.broken) && Number(item.count) > 0);
+    const wall = buildings?.find(building => String(building.id) === wallId ||
+      ['small_wallimprove','small_wall'].includes(icon(building.img ?? building.icon)) ||
+      name(building['name-fr'] ?? building.name) === 'muraille');
     const baseBuildings = number(defense.buildings);
     const buildingUpgrades = number(defense.upgrades);
     const guardianDefense = number(xml ? defense.citizen_guardians : defense.citizenGuardians);
     const defenseBonus = number(defense.bonus);
     const observed = {
       levels, special, buildings, bank, housing, roster,
+      wall: Array.isArray(buildings) ? {built:Boolean(wall), defense:wall ? number(wall.def) ?? wallDefense : 0} : undefined,
       builtNames: Array.isArray(buildings) ? buildings.map(building => name(building.name)) : undefined,
       builtIds: Array.isArray(buildings) ? buildings.map(building => String(building.id)) : undefined,
       completedPA: !xml && Array.isArray(buildings) ? Object.fromEntries(buildings
@@ -104,7 +118,7 @@ const MH = (() => {
       total: number(defense.total), overallScale: defenseBonus === undefined ? undefined : 1 - defenseBonus, houses: number(xml ? defense.citizen_homes : defense.citizenHomes),
       build: baseBuildings !== undefined ? baseBuildings + (buildingUpgrades ?? 0) : undefined,
       base: number(defense.base), items: number(defense.items), itemFactor: number(defense.itemsMul),
-      souls: number(defense.souls), guardians: guardianDefense === undefined ? undefined : guardianDefense / 5,
+      souls: number(defense.souls) ?? (!xml && number(defense.total) !== undefined ? 0 : undefined), guardians: guardianDefense === undefined ? undefined : guardianDefense / 5,
       guardianDefense, water: number(city.water), nightWater: xml ? undefined : number(city.news?.water),
       door: city.door == null ? undefined : flag(city.door), devastated: flag(city.devast),
       pAs: {
@@ -123,11 +137,26 @@ const MH = (() => {
   const constructionPA = (total, already, workshop) => Math.max(0, Math.round(total * worksRatio(workshop)) - already);
   const houseContribution = (total, circular) => Math.floor(total * (circular ? .8 : .4));
 
+  function redSoulFactor(count, purifierLevel) {
+    const multiplier = purifierLevel >= 2 ? 2 : 4;
+    return (100 + Math.min(20, multiplier * Math.max(0, Math.floor(number(count) ?? 0)))) / 100;
+  }
+
+  function unallocatedDefense(observed, totalFactor, itemFactor, estimatedSouls) {
+    if (observed?.total === undefined) return 0;
+    const remainder = Math.round(observed.total / totalFactor) - (observed.base ?? 10) -
+      (observed.build ?? 0) - Math.floor((observed.items ?? 0) * itemFactor) -
+      (observed.guardianDefense ?? (observed.guardians ?? 0) * 5) - (observed.houses ?? 0);
+    // XML does not separate soul defense from the other contributions in the reported total.
+    const souls = observed.souls ?? Math.min(estimatedSouls, Math.max(0, remainder));
+    return remainder - souls;
+  }
+
   function forecast(p) {
-    const lower = Math.min(p.max, p.min ?? p.max);
-    const target = Math.round(p.max - (p.max - lower) * Math.max(0, Math.min(1, p.margin)));
-    const attack = Math.round(target * Math.min(Math.max(1, p.soulCap),
-      1 + (p.purifierLevel >= 2 ? .02 : .04) * p.redSouls));
+    const upper = p.max / (p.maxFactor ?? 1);
+    const lower = p.min == null ? upper : Math.min(upper, p.min / (p.minFactor ?? 1));
+    const target = upper - (upper - lower) * Math.max(0, Math.min(1, p.margin));
+    const attack = Math.round(target * redSoulFactor(p.redSouls, p.purifierLevel));
     const raw = Math.max(0, p.base + p.buildings + p.items + p.guards + p.houses + p.other + p.souls - p.reactorLoss);
     const scalePercent = Math.round(p.scale * 100);
     const defense = p.devastated ? 0 : Math.round(raw * scalePercent / 100);
@@ -136,5 +165,5 @@ const MH = (() => {
     return { attack, raw, defense, overflow, required: p.open || p.devastated ? null : required };
   }
 
-  return { read, name, icon, number, flag, scale, itemScale, constructionPA, houseContribution, forecast };
+  return { read, name, icon, number, flag, scale, itemScale, constructionPA, houseContribution, wallDefense, wallReading, redSoulFactor, unallocatedDefense, forecast };
 })();

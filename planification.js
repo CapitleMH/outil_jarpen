@@ -86,12 +86,12 @@ function modal(id, title, body) {
 }
 function setupPlanning() {
   loadPresetCookies();
-  modal('guideDialog','Guide de la Sainte Jarpen',`<ol class="guide-steps">
+  modal('guideDialog','Guide de la Sainte-Järpen',`<ol class="guide-steps">
     <li><strong>Ouvre ta ville.</strong> Choisis « Connexion MyHordes », colle ton ID externe pour les apps et ouvre ta ville active. « Actualiser » relève le jour, le puits, la banque et les chantiers visibles. « Gérer la ville » permet aussi de commencer à la main.</li>
     <li><strong>Vérifie le registre.</strong> Les flèches changent de jour. Dans Chantiers, règle les niveaux et le vote du soir. Dans Prévision défense, vérifie les maisons et l’attaque puis lance le calcul. Les boutons ? donnent le détail des champs.</li>
     <li><strong>Fixe ton budget de PA.</strong> Dans Points d’action, renseigne ouvriers, techniciens et bonus. Finalise l’estimation pour ouvrir le plan de la ville. La jauge tient compte des chantiers et améliorations de maison réservés.</li>
     <li><strong>Prépare les ressources.</strong> Ouvre Banque et indique les quantités supplémentaires que les expéditions devraient encore ramener aujourd’hui. À l’actualisation, la hausse du stock réduit l’apport restant du même objet. Corrige-le si le dépôt a une autre origine.</li>
-    <li><strong>Choisis les travaux.</strong> Dans Sélection chantiers, coche les projets disponibles. Les composants déjà prêts réduisent les passages à l’atelier. L’estimation couvre les recettes usuelles du bois, du métal et de la tôle. L’indice déf./PA comprend ces transformations. Dans Maisons, choisis le citoyen et son amélioration.</li>
+    <li><strong>Choisis les travaux.</strong> Dans Sélection chantiers, coche les projets disponibles. Les composants déjà prêts réduisent les passages à l’atelier. Une transformation fait passer de souche à planche, puis de planche à poutre. Même principe pour débris, ferraille et structure. Une scie réparée portée par le transformateur économise 1 PA par transformation. L’indice déf./PA comprend ces transformations. Dans Maisons, choisis le citoyen et son amélioration.</li>
     <li><strong>Essaie une variante.</strong> La Sélection libre ouvre tout le catalogue, même sans ville. Tu peux simuler un stock, enregistrer une liste comme objectif puis ajouter des variantes au comparateur. Chaque colonne conserve les conditions de l’essai.</li>
     <li><strong>Prépare la suite.</strong> Dans Bilan, choisis les chantiers visés et le dernier jour prévu. Renseigne tes dépenses et trouvailles dans le registre des jours. Chaque partie propose un BBCode à copier sur le forum.</li></ol>`);
   modal('bankDialog','Banque et apports du jour','<div id="bankBody"></div>');

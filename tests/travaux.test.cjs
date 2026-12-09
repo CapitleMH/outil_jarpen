@@ -68,7 +68,7 @@ test('construction rounds the workshop discount before deducting the current pro
 
 test('closed gate attack differential and defense adjustment round as in the game', () => {
   for (const scale of [1,1.10,1.11,1.12,1.13]) {
-    const input = {max:200,min:160,margin:.5,redSouls:0,soulCap:1.2,purifierLevel:0,
+    const input = {max:200,min:160,margin:.5,redSouls:0,purifierLevel:0,
       base:10,buildings:70,items:12,guards:5,houses:22,other:0,souls:1,reactorLoss:0,scale,open:false};
     const result = MH.forecast(input);
     assert.equal(result.attack,180);
@@ -79,4 +79,37 @@ test('closed gate attack differential and defense adjustment round as in the gam
   }
   assert.equal(MH.houseContribution(33,false),13);
   assert.equal(MH.houseContribution(33,true),26);
+});
+
+test('red souls apply a fresh capped bonus with the current SPA level', () => {
+  for (const [souls, level, factor] of [[0,0,1],[1,1,1.04],[3,1,1.12],[8,1,1.2],[3,2,1.06],[10,2,1.2],[15,3,1.2]]) {
+    assert.equal(MH.redSoulFactor(souls, level), factor);
+  }
+  const input = {max:200,min:160,margin:.5,redSouls:2,purifierLevel:0,
+    base:10,buildings:70,items:12,guards:5,houses:22,other:0,souls:1,reactorLoss:0,scale:1,open:false};
+  assert.equal(MH.forecast(input).attack,194);
+  const imported = {...input,max:216,min:173,maxFactor:1.08,minFactor:1.08,margin:0};
+  assert.equal(MH.forecast(imported).attack,216);
+  assert.equal(MH.forecast({...imported,redSouls:4}).attack,232);
+  assert.equal(MH.forecast({...imported,redSouls:4,purifierLevel:2}).attack,216);
+  assert.equal(MH.forecast({...imported,redSouls:0}).attack,200);
+});
+
+test('read the actual JSON wall contribution, detect the XML wall and preserve the soul breakdown', () => {
+  const town = {id:1,days:2, city:{buildings:[{id:28,name:{fr:'Muraille'},def:26},{id:157,name:{fr:'Source purificatrice d’âme'},hasLevels:2}],
+    defense:{base:10,buildings:60,items:0,total:92,souls:12,citizenHomes:4,citizenGuardians:0}}};
+  const json = MH.read(town);
+  assert.deepEqual(MH.wallReading(json), {built:true, defense:26});
+  assert.equal(json.levels.spa, 3);
+  assert.equal(json.souls, 12);
+  assert.equal(MH.unallocatedDefense(json, 1, 1, 18), 6);
+  assert.equal(MH.read({city:{buildings:[],defense:{total:10}}}).souls, 0);
+  const xml = MH.read({source:'MyHordes XML v2',data:{children:{city:[{children:{
+    building:[{attributes:{id:'28'}}],
+    defense:[{attributes:{base:'10',buildings:'60',total:'92',citizen_homes:'4'}}]
+  }}]}}});
+  assert.deepEqual(MH.wallReading(xml), {built:true, defense:30});
+  assert.equal(xml.souls, undefined);
+  assert.equal(MH.unallocatedDefense(xml, 1, 1, 0), 18);
+  assert.equal(MH.unallocatedDefense(xml, 1, 1, 12), 6);
 });

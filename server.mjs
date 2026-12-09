@@ -12,6 +12,7 @@ const pages = new Map(await Promise.all([
   ['/catalogue.js', 'catalogue.js', 'text/javascript; charset=utf-8'],
   ['/sainte-table.gif', 'sainte-table.gif', 'image/gif'],
   ['/pa.gif', 'pa.gif', 'image/gif'],
+  ['/def.gif', 'def.gif', 'image/gif'],
   ['/chantiers.png', 'chantiers.png', 'image/png'],
   ['/saintetable.webp', 'saintetable.webp', 'image/webp']
 ].map(async ([route, file, type]) => [route, { type, body: await readFile(new URL(file, import.meta.url)) }])));
@@ -65,7 +66,7 @@ createServer(async (request, response) => {
   }
   if (request.headers.origin !== origin ||
       request.headers['content-type'] !== 'application/json') {
-    json(response, 403, { error: 'Ouvre Jarpen à ' + origin + ' pour utiliser cette fonction.' });
+    json(response, 403, { error: 'Ouvre Järpen à ' + origin + ' pour utiliser cette fonction.' });
     return;
   }
 
@@ -133,11 +134,11 @@ createServer(async (request, response) => {
     json(response, error.status ?? 502, {
       error: error.status ? error.message : error.name === 'TimeoutError'
         ? 'MyHordes a mis trop de temps à répondre. Réessaie dans quelques instants.'
-        : 'Le serveur Jarpen n’a pas pu obtenir une réponse lisible de MyHordes.'
+        : 'Le serveur Järpen n’a pas pu obtenir une réponse lisible de MyHordes.'
     });
   }
 }).listen(port, bindAddress, () => {
-  console.log(`Jarpen est disponible sur ${origin}`);
+  console.log(`Järpen est disponible sur ${origin}`);
   if (process.argv.includes('--ouvrir') && process.platform === 'win32') {
     // The Windows launcher starts the loopback server and opens it after listen().
     const localAddress = `http://127.0.0.1:${port}/`;

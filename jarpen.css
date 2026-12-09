@@ -46,7 +46,7 @@ button, select, input, textarea { font: inherit; }
 .hero { position: relative; isolation: isolate; overflow: hidden; background: #3e251b url('./saintetable.webp') center 53% / cover no-repeat; color: #ffedcd; }
 .hero::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg,#251510f5 0%,#281810d9 35%,#28181047 68%,#28181010 100%); }
 .hero-inner { max-width: 1180px; width: calc(100% - 36px); margin: auto; padding: clamp(32px, 5vw, 65px) 0; }
-.hero-kicker { color: #f0c083; font-size: .78rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.hero-kicker { color: #f0c083; font-size: .78rem; font-weight: 700; letter-spacing: .07em; }
 .hero h1 { font: 700 clamp(38px, 7vw, 69px)/1.07 var(--display); margin: .35rem 0 .45rem; }
 .hero p { max-width: 34ch; font-size: clamp(.9rem, 2vw, 1.1rem); color: #f3d9b2; }
 .nav { padding: 0 max(18px, calc((100% - 1180px) / 2)); gap: .35rem; background: #f3e4ca; overflow-x: auto; border-bottom: 1px solid #c9ab87; scrollbar-width: thin; }
@@ -279,3 +279,10 @@ html[data-layout="mobile"] .plan-dialog { max-height: 89dvh; padding: .9rem; }
 html[data-layout="mobile"] .plan-dialog header { top: -.9rem; }
 html[data-layout="mobile"] .free-summary { grid-row: 1; }
 .plan-actions .small-btn, .supply-lines .small-btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+
+/* MyHordes defense units and numeric fields */
+.defense-icon, .defense-input img { width: 16px; height: 16px; image-rendering: pixelated; vertical-align: -.2em; }
+.defense-input { display: flex; align-items: center; gap: .45rem; }
+.defense-input input { min-width: 0; }
+.hero h1 { overflow-wrap: anywhere; }
+#defensiveWorksTitle { display: inline-block; }
