@@ -6,6 +6,8 @@ const pages = new Map(await Promise.all([
   ['/', 'index.html', 'text/html; charset=utf-8'],
   ['/jarpen.css', 'jarpen.css', 'text/css; charset=utf-8'],
   ['/myhordes.js', 'myhordes.js', 'text/javascript; charset=utf-8'],
+  ...['objets','travaux','planification'].map(name => [`/${name}.js`, `${name}.js`, 'text/javascript; charset=utf-8']),
+  ['/objets.png', 'objets.png', 'image/png'],
   ['/maisons.js', 'maisons.js', 'text/javascript; charset=utf-8'],
   ['/catalogue.js', 'catalogue.js', 'text/javascript; charset=utf-8'],
   ['/sainte-table.gif', 'sainte-table.gif', 'image/gif'],
@@ -20,7 +22,7 @@ const appkey = process.env.MYHORDES_APP_KEY?.trim();
 const endpoint = 'https://myhordes.eu/api/x/';
 const fields = [
   'id,date,days,season,phase,language,hei,wid,bonusPts,conspiracy,custom,guide,shaman,cata',
-  'city.fields(name,water,x,y,door,chaos,hard,type,devast,buildings.fields(id,icon,name,desc,pa,paCurrent,life,maxLife,votes,breakable,def,hasUpgrade,rarity,rarityCurrent,difficulty,order,temporary,parent,resources,resourcesCurrent,actions,hasLevels),chantiers.fields(id,icon,name,desc,pa,paCurrent,life,maxLife,votes,breakable,def,hasUpgrade,rarity,rarityCurrent,difficulty,order,temporary,parent,resources,resourcesCurrent,actions,hasLevels),news,defense,upgrades,estimations,estimationsNext,bank.fields(id,uid,img,name,count,broken))',
+  'city.fields(name,water,x,y,door,chaos,hard,type,devast,buildings.fields(id,icon,name,desc,pa,paCurrent,life,maxLife,votes,breakable,def,hasUpgrade,rarity,rarityCurrent,difficulty,order,temporary,parent,resources,resourcesCurrent,actions,hasLevels),chantiers.fields(id,icon,name,desc,pa,paCurrent,life,maxLife,votes,breakable,def,hasUpgrade,rarity,rarityCurrent,difficulty,order,temporary,parent,resources,resourcesCurrent,actions,hasLevels),news.fields(z,def,content,water),defense,upgrades,estimations,estimationsNext,bank.fields(id,uid,img,name,count,broken))',
   'citizens.fields(id,name,job,out,dead,hero,baseDef),cadavers.fields(),expeditions,zones.fields(x,y,nvt,exc,tag,danger,details,items,building)'
 ].join(',');
 

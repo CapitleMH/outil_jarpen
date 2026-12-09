@@ -96,15 +96,16 @@ const MH = (() => {
       levels, special, buildings, bank, housing, roster,
       builtNames: Array.isArray(buildings) ? buildings.map(building => name(building.name)) : undefined,
       builtIds: Array.isArray(buildings) ? buildings.map(building => String(building.id)) : undefined,
+      completedPA: !xml && Array.isArray(buildings) ? Object.fromEntries(buildings
+        .filter(building => number(building.paCurrent) !== undefined).map(building => [String(building.id), number(building.paCurrent)])) : undefined,
       chantiers: xml ? undefined : city.chantiers,
       openIds: !xml && Array.isArray(city.chantiers) ? city.chantiers.map(project => String(project.id)) : undefined,
       max: number(estimation?.max), min: number(estimation?.min), maxed: flag(estimation?.maxed),
       total: number(defense.total), overallScale: defenseBonus === undefined ? undefined : 1 - defenseBonus, houses: number(xml ? defense.citizen_homes : defense.citizenHomes),
       build: baseBuildings !== undefined ? baseBuildings + (buildingUpgrades ?? 0) : undefined,
       base: number(defense.base), items: number(defense.items), itemFactor: number(defense.itemsMul),
-      souls: number(defense.souls), guardians: number(defense.guardiansInfos?.gardians) ??
-        (guardianDefense === undefined ? undefined : guardianDefense / 5),
-      guardianDefense, water: number(city.water),
+      souls: number(defense.souls), guardians: guardianDefense === undefined ? undefined : guardianDefense / 5,
+      guardianDefense, water: number(city.water), nightWater: xml ? undefined : number(city.news?.water),
       door: city.door == null ? undefined : flag(city.door), devastated: flag(city.devast),
       pAs: {
         nbCitoyens: inTown?.length,

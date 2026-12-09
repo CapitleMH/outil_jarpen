@@ -250,6 +250,8 @@
 <!-- TOPBAR -->
 <header class="topbar">
   <span class="topbar-title"><img class="table-mark" src="./sainte-table.gif" width="24" height="24" alt=""> <span>Les outils reliques de la jarpen</span></span>
+  <button class="small-btn" id="guideOpen" type="button">Guide</button>
+  <button class="small-btn" id="bankOpen" type="button" hidden>Banque</button>
   <select class="profile-select" id="profileSelect" aria-label="Ville" onchange="loadProfile()">
     <option value="">— Choisir une ville —</option>
   </select>
@@ -299,6 +301,8 @@
   <button class="nav-btn" aria-label="Points d'action" onclick="showTab('pa',this)"><span class="nav-wide">Points d'action</span><span class="nav-compact" aria-hidden="true"><span><img src="./pa.gif" alt="" width="17" height="17"></span>PA</span></button>
   <button class="nav-btn" aria-label="Amélioration maison" onclick="showTab('amelioration',this)"><span class="nav-wide">Amélioration maison</span><span class="nav-compact" aria-hidden="true"><span>⌂</span>Maisons</span></button>
   <button class="nav-btn" aria-label="Sélection chantiers" onclick="showTab('selection',this)"><span class="nav-wide">Sélection chantiers</span><span class="nav-compact" aria-hidden="true"><span>☷</span>Plan</span></button>
+  <button class="nav-btn" aria-label="Sélection libre" onclick="showTab('libre',this)"><span class="nav-wide">Sélection libre</span><span class="nav-compact" aria-hidden="true"><span>◇</span>Libre</span></button>
+  <button class="nav-btn" aria-label="Bilan" onclick="showTab('bilan',this)"><span class="nav-wide">Bilan</span><span class="nav-compact" aria-hidden="true"><span>▤</span>Bilan</span></button>
 </nav>
 
 <div class="content">
@@ -308,6 +312,7 @@
     <button class="btn-primary" type="button" onclick="document.getElementById('myhOpen').click()">Se connecter à MyHordes</button>
     <button class="small-btn" type="button" onclick="openModal('create')">Créer un profil manuel</button>
   </section>
+  <section class="page" id="tab-libre" aria-label="Sélection libre"></section>
   <main id="main-content" class="hidden">
     <dl id="citySummary" class="card city-summary" aria-label="État de la ville">
       <div class="city-metric"><dt>Ville · jour</dt><dd id="metricCity"></dd></div>
@@ -452,9 +457,10 @@
                   <div class="rvalue" id="resManqueSansAD">—</div>
                 </div>
               </div>
-              <div class="card-title">Texte à copier</div>
-              <div class="text-out" id="texteOutput"></div>
-              <button class="btn-copy" onclick="copierTexte('texteOutput',this)">Copier le texte</button>
+              <details class="fold"><summary>Message pour le forum</summary>
+                <div class="text-out" id="texteOutput"></div>
+                <button class="btn-copy" onclick="copierTexte('texteOutput',this)">Copier le BBCode</button>
+              </details>
             </div>
           </div>
         </div>
@@ -536,9 +542,10 @@
                   <div class="rvalue big ok" id="res_paTotal">—</div>
                 </div>
               </div>
-              <div class="card-title">Texte à copier</div>
-              <div class="text-out" id="texteOutputPA"></div>
-              <button class="btn-copy" onclick="copierTexte('texteOutputPA',this)">Copier le texte</button>
+              <details class="fold"><summary>Message pour le forum</summary>
+                <div class="text-out" id="texteOutputPA"></div>
+                <button class="btn-copy" onclick="copierTexte('texteOutputPA',this)">Copier le BBCode</button>
+              </details>
             </div>
           </div>
         </div>
@@ -599,9 +606,10 @@
                   <div class="rvalue big ok" id="res_amelGain">—</div>
                 </div>
               </div>
-              <div class="card-title">Texte à copier</div>
-              <div class="text-out" id="texteOutputAmel"></div>
-              <button class="btn-copy" onclick="copierTexte('texteOutputAmel',this)">Copier le texte</button>
+              <details class="fold"><summary>Message pour le forum</summary>
+                <div class="text-out" id="texteOutputAmel"></div>
+                <button class="btn-copy" onclick="copierTexte('texteOutputAmel',this)">Copier le BBCode</button>
+              </details>
             </div>
           </div>
         </div>
@@ -618,19 +626,19 @@
       <div class="two-col" id="selectionControls" hidden>
         <div>
           <div class="card">
-            <div class="card-title">Filtres & outils</div>
+            <div class="plan-actions"><button class="small-btn" onclick="openBank()">Banque et apports</button><button class="small-btn" onclick="openComparator()">Comparateur</button></div>
             <div class="section-box">
               <div class="field">
                 <label for="selSearch">Rechercher un chantier</label>
-                <input type="search" id="selSearch" placeholder="Rechercher un chantier…" oninput="renderSelectionList()">
+                <input type="search" id="selSearch" placeholder="Rechercher un chantier…" oninput="scheduleProjectSearch(renderSelectionList)">
               </div>
             </div>
-            <div class="section-box">
-              <div class="section-box-title">Outils de transformation</div>
-              <label class="checkbox-row"><input type="checkbox" id="sel_scie" onchange="saveSelection()"> Scie construite (-1 PA/transfo)</label>
-              <label class="checkbox-row"><input type="checkbox" id="sel_manufacture" onchange="saveSelection()"> Manufacture construite (-1 PA/transfo)</label>
-              <label class="checkbox-row"><input type="checkbox" id="sel_available" onchange="renderSelectionList()"> Afficher seulement les chantiers disponibles</label>
-            </div>
+            <details class="fold">
+              <summary>Outils de transformation</summary>
+              <label class="checkbox-row"><input type="checkbox" id="sel_scie" onchange="saveSelection()"> Scie portée par le transformateur (−1 PA/transfo)</label>
+              <label class="checkbox-row"><input type="checkbox" id="sel_manufacture" onchange="saveSelection()"> Manufacture construite (−1 PA/transfo)</label>
+            </details>
+            <label class="checkbox-row"><input type="checkbox" id="sel_available" onchange="renderSelectionList()"> Afficher seulement les chantiers disponibles</label>
           </div>
           <div class="card">
             <h2 class="card-title">Catalogue des chantiers</h2>
@@ -641,9 +649,10 @@
         </div>
         <div class="selection-summary-column">
           <div class="card">
-            <div class="card-title">Chantiers sélectionnés</div>
+            <div class="card-title">Sélection du jour</div>
             <div class="empty-state" id="emptyStateSel">Aucun chantier sélectionné.</div>
             <div id="selectionResume" class="hidden">
+              <div class="plan-actions"><button class="small-btn" onclick="capturePlan('ville')">Ajouter au comparateur</button></div>
               <div id="selectedList" style="margin-bottom:1rem;"></div>
               <div class="section-box">
                 <div class="section-box-title">Totaux</div>
@@ -654,6 +663,7 @@
                   <div class="rblock wide"><div class="rlabel">Défense apportée</div><div class="rvalue ok" id="sel_defTotal">0 :def:</div></div>
                 </div>
               </div>
+              <p class="ratio-note">Défense par PA, atelier compris <strong id="sel_ratio"></strong></p>
               <div class="section-box" id="sel_alertesBox" style="display:none">
                 <div class="section-box-title" style="color:#BA7517">⚠ Alertes</div>
                 <div id="sel_alertes" style="font-size:12px;color:#BA7517;line-height:1.8;"></div>
@@ -663,22 +673,22 @@
                 <div id="sel_stock" class="api-note" hidden></div>
                 <div id="sel_objets" style="font-size:13px;line-height:2;"></div>
               </div>
-              <div class="card-title" style="margin-top:1rem">Texte à copier</div>
-              <div class="text-out" id="texteOutputSel"></div>
-              <button class="btn-copy" onclick="copierTexte('texteOutputSel',this)">Copier le texte</button>
+              <details class="fold"><summary>Message pour le forum</summary><div class="text-out" id="texteOutputSel"></div>
+              <button class="btn-copy" onclick="copierTexte('texteOutputSel',this)">Copier le BBCode</button></details>
             </div>
           </div>
         </div>
       </div>
     </div>
 
+    <section class="page" id="tab-bilan" aria-label="Bilan de la ville"></section>
   </main>
 </div>
 
 <footer class="site-footer">
   <strong>Outil communautaire indépendant</strong>
   <p>Les outils reliques de la jarpen est un site non officiel, sans affiliation avec MyHordes ni son équipe. Son interface est propre à la communauté Jarpen.</p>
-  <p>Le pictogramme PA, le sprite de la table et les icônes de chantiers proviennent des <a href="https://gitlab.com/eternaltwin/myhordes/myhordes/-/tree/master/assets/img" target="_blank" rel="noopener noreferrer">ressources graphiques de MyHordes</a>. Leurs droits d’auteur restent à leurs auteurs et ayants droit respectifs. Les données de référence du catalogue proviennent de <a href="https://github.com/Zenoo/zen-hordes/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Zen Hordes (licence MIT)</a>.</p>
+  <p>Le pictogramme PA, le sprite de la table et les icônes de chantiers et d’objets proviennent des <a href="https://gitlab.com/eternaltwin/myhordes/myhordes/-/tree/master/assets/img" target="_blank" rel="noopener noreferrer">ressources graphiques de MyHordes</a>. Sprites de MyHordes et de ses auteurs, regroupés en planches pour l’affichage sous <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a>. Les données de référence du catalogue proviennent de <a href="https://github.com/Zenoo/zen-hordes/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Zen Hordes (licence MIT)</a>.</p>
 </footer>
 </div>
 
@@ -716,6 +726,9 @@
 <script src="./myhordes.js"></script>
 <script src="./maisons.js"></script>
 <script src="./catalogue.js"></script>
+<script src="./objets.js"></script>
+<script src="./travaux.js"></script>
+<script src="./planification.js"></script>
 <script>
 const MAISON_DEF_NIV = [0,1,4,9,16,25,36,49,64];
 
@@ -732,7 +745,7 @@ const CHANTIERS_MODIF = [
   {id:'qc',  name:'Quartier Circulaire (QC)',    levels:['Non construit','Construit']},
   {id:'hf',  name:'Habitations Fortifiées (HF)', levels:['Non construit','Construit']},
   {id:'spa', name:'Source Purificatrice (SPA)',  levels:['Non construit','Base (5/âme)','Niveau 1 (10/âme)','Niveau 2 (20/âme)']},
-  {id:'scie',name:'Scie',                        levels:['Non construite','Construite']},
+  {id:'scie',name:'Scie du transformateur',       levels:['Sans scie','Équipée']},
   {id:'manu',name:'Manufacture',                 levels:['Non construite','Construite']},
   {id:'pu',  name:"Plan d'urbanisme (PU)",       levels:['Non construit','Construit']},
 ];
@@ -760,6 +773,7 @@ function inheritDay(pid,day){
   if(Object.keys(curr).length===0&&Object.keys(prev).length>0){
     const inh={};if(prev.chantiers)inh.chantiers=JSON.parse(JSON.stringify(prev.chantiers));
     if (Array.isArray(prev.residences)) inh.residences = prev.residences.map(home => ({ ...home, done: [] }));
+    if (prev.manualBuilt) inh.manualBuilt = [...prev.manualBuilt];
     if (prev.selection?.confirmed?.length) inh.selection = { confirmed: [...prev.selection.confirmed] };
     setDayData(pid,day,inh);
   }
@@ -782,7 +796,13 @@ function loadProfile(){
   document.getElementById('btnDelete').style.display=has?'':'none';
   document.getElementById('no-profile-msg').style.display=has?'none':'';
   document.getElementById('main-content').classList.toggle('hidden',!has);
-  document.querySelector('.nav').hidden = !has;
+  for (const tab of document.querySelectorAll('.nav-btn')) tab.hidden = !has && tab.getAttribute('aria-label') !== 'Sélection libre';
+  document.getElementById('bankOpen').hidden = !has;
+  if (!has && !document.getElementById('tab-libre').classList.contains('active')) {
+    document.querySelectorAll('.nav-btn').forEach(tab => { tab.classList.remove('active'); tab.removeAttribute('aria-current'); });
+  }
+  if (has && !document.querySelector('.nav-btn.active')) openPlanningTab('chantiers');
+  if (document.getElementById('tab-libre').classList.contains('active')) planningNavigation('libre');
   if (!has) document.getElementById('paGauge').hidden = true;
   saveActiveProfile();
   if(has){inheritDay(currentProfile,currentDay);renderAll();}
@@ -1041,7 +1061,8 @@ function calculer(){
   const observedItemFactor = observed?.itemFactor ?? MH.itemScale(observedFdd);
   const fddLevel = nextLevel('fdd', 4);
   const fdd = fddLevel === observedFdd ? observedItemFactor : MH.itemScale(fddLevel);
-  const houses = updateMaisonsTotal() + upgradeContribution(namedPlanForecast().gain);
+  const plannedHousing = ameliorations.reduce((gain, row) => gain + calcAmelStats(row).gainBrut, namedPlanForecast().gain);
+  const houses = updateMaisonsTotal() + upgradeContribution(plannedHousing);
   const observedScale = observed?.overallScale ?? MH.scale(observedAd);
   const adLevel = nextLevel('ad', 4);
   const scale = adLevel === observedAd ? observedScale : MH.scale(adLevel);
@@ -1236,32 +1257,25 @@ function finaliserPA() {
   renderSelectionResume();
 }
 
+let budgetCache;
 function selectionBudget() {
   const entries = catalogue();
+  const context = cityContext();
+  const names = selectedChantiers.map(MH.name);
+  const stamp = context.cost + '|' + names.join('|');
+  if (budgetCache?.entries === entries && budgetCache.stamp === stamp &&
+      budgetCache.bank === context.bank && budgetCache.arrivals === context.arrivals) return budgetCache.plan;
   const byName = new Map(entries.map(project => [MH.name(project.nom), project]));
-  const projects = [...new Set(selectedChantiers.map(name => MH.name(name)))]
-    .map(name => byName.get(name)).filter(Boolean);
-  const resources = Object.fromEntries(Object.keys(RESOURCE_KEYS).map(key => [key, 0]));
-  const reservations = {};
-  let pa = 0, transformations = 0, defense = 0, water = 0;
-  for (const project of projects) {
-    if (project.reason) continue;
-    const construction = project.pa || 0;
-    pa += construction;
-    defense += project.def || 0;
-    water += project.eau || 0;
-    for (const key of Object.keys(resources)) resources[key] += project[key] || 0;
-    const nextTransformations = TRANSFO_COST(resources);
-    reservations[MH.name(project.nom)] = construction + nextTransformations - transformations;
-    transformations = nextTransformations;
-  }
-  return { projects, pa, transformations, defense, water, resources, reservations };
+  const projects = [...new Set(names)].map(name => byName.get(name)).filter(Boolean);
+  const plan = {...TRAVAUX.plan(projects.filter(project => !project.reason), context, true), projects};
+  budgetCache = {entries, stamp, bank:context.bank, arrivals:context.arrivals, plan};
+  return plan;
 }
 
 function updateBudgetBar(portfolio) {
   const budget = finalizedPA();
   const gauge = document.getElementById('paGauge');
-  gauge.hidden = !budget;
+  gauge.hidden = !budget || document.getElementById('tab-libre').classList.contains('active');
   document.getElementById('selectionLocked').hidden = Boolean(budget);
   document.getElementById('selectionControls').hidden = !budget;
   if (!budget || !currentProfile) return;
@@ -1308,6 +1322,7 @@ function showTab(id,btn){
   document.querySelectorAll('.nav-btn').forEach(b=>{b.classList.remove('active');b.removeAttribute('aria-current');});
   document.getElementById('tab-'+id).classList.add('active');
   if(btn){btn.classList.add('active');btn.setAttribute('aria-current','true');}
+  planningNavigation(id);
   const pane = document.getElementById('tab-' + id);
   if (document.documentElement.dataset.layout === 'mobile' && currentProfile) {
     pane.scrollIntoView({ block: 'start' });
@@ -1380,12 +1395,6 @@ function getChantierLvl(id){
 }
 function getQCLevel(){ return getChantierLvl('qc'); }
 
-function coutTransfoAmel(){
-  const scie=getChantierLvl('scie')===1?1:0;
-  const manu=getChantierLvl('manu')===1?1:0;
-  return Math.max(1, 3-scie-manu);
-}
-
 function calcAmelStats(a){
   const pu=getChantierLvl('pu')===1;
   const niveau = Math.max(0, Math.min(7, Number(a.niveauActuel) || 0));
@@ -1401,19 +1410,12 @@ function calcAmelStats(a){
   return {paTotal:cout.pa*q, gainBrut, res};
 }
 
-function TRANSFO_PAR_UNITE_AMEL(nom){
-  if(nom==='planche') return 1;
-  if(nom==='poutre') return 2;
-  if(nom==='ferraille') return 1;
-  if(nom==='structure') return 2;
-  return 0;
-}
-
 function renderAll(){
   document.getElementById('dayLabel').textContent='J'+currentDay;
   document.getElementById('btnDayPrev').disabled=currentDay<=1;
   buildMaisonsTable();renderChantiers();loadPrevisionFields();loadPaFields();loadAmelFields();loadSelection();
-  renderCitySummary();renderResidenceWorkbench();updateBudgetBar();
+  renderCitySummary();renderResidenceWorkbench();
+  if (document.getElementById('tab-bilan').classList.contains('active')) renderBilan();
 }
 
 function loadAmelFields(){
@@ -1626,47 +1628,24 @@ const DB_CHANTIERS = [
 
 let selectedChantiers=[];
 
-const RESOURCE_KEYS = {
-  ferraille: ['ferraille'], structure: ['structure metallique'],
-  planche: ['planche tordue', 'planche'], poutre: ['poutre'], tole: ['fragment de tole'],
-  pve: ['poignee de vis et ecrous', 'pve'], beton: ['pave de beton'],
-  explo: ['explosif', 'explosifs'], rustine: ['rustine'], detona: ['detonateur']
-};
-
-function bankStock(key, observed) {
-  if (!Array.isArray(observed?.bank)) return observed?.stock?.[key] ?? null;
-  const labels = RESOURCE_KEYS[key];
-  return observed.bank.reduce((sum, item) => sum + (
-    !MH.flag(item.broken) && labels.includes(MH.name(item.name)) ? Number(item.count) || 0 : 0), 0);
-}
+let catalogueCache;
+const legacyBuildings = new Map(DB_CHANTIERS.map(c => [MH.name(c.nom), c]));
 
 function catalogue() {
   const observed = readObservedDay();
+  const selection = getDayData(currentProfile, currentDay).selection;
+  const manual = getDayData(currentProfile, currentDay).manualBuilt;
+  const stamp = [currentProfile, currentDay, (selection?.confirmed ?? []).join(','), (manual ?? []).join(',')].join('|');
+  if (catalogueCache?.observed === observed && catalogueCache?.stamp === stamp) return catalogueCache.entries;
   const live = Array.isArray(observed?.chantiers) ? observed.chantiers : [];
+  const completedPA = observed?.completedPA ?? {};
   const completedNames = new Set(observed?.builtNames ?? []);
-  const completedIds = new Set(observed?.builtIds ?? []);
+  const completedIds = new Set(observed?.builtIds ?? manual ?? []);
   const availableIds = Array.isArray(observed?.openIds) ? new Set(observed.openIds) : null;
   const confirmed = new Set(getDayData(currentProfile, currentDay).selection?.confirmed ?? []);
-  const legacy = new Map(DB_CHANTIERS.map(c => [MH.name(c.nom), c]));
+  const legacy = new Map(legacyBuildings);
   const byId = new Map();
   const liveById = new Map(live.map(project => [String(project.id), project]));
-
-  function resourcesFor(resources, original) {
-    if (!Array.isArray(resources)) return {};
-    const quantities = Object.fromEntries(Object.keys(RESOURCE_KEYS).map(key => [key, 0]));
-    let water = 0;
-    const extra = [];
-    for (const item of resources) {
-      const label = MH.name(item.rsc?.name);
-      const field = Object.keys(RESOURCE_KEYS).find(key => RESOURCE_KEYS[key].includes(label));
-      const count = MH.number(item.amount);
-      if (!count) continue;
-      if (item.rsc?.uid === 'water' || label === 'ration d eau') water += count;
-      else if (field) quantities[field] += count;
-      else extra.push(count + ' ' + (label || 'ressource'));
-    }
-    return { ...quantities, eau: water ? -water : Math.max(0, original?.eau ?? 0), autres: extra.join(', ') };
-  }
 
   for (const reference of CATALOGUE_MH) {
     const id = String(reference.id);
@@ -1674,15 +1653,16 @@ function catalogue() {
     const original = legacy.get(key);
     legacy.delete(key);
     const project = liveById.get(id);
-    const total = MH.number(project?.paCurrent) ?? reference.pa;
+    const total = MH.number(project?.paCurrent) ?? completedPA[id] ?? reference.pa;
     const remaining = MH.number(project?.actions);
     const invested = project && remaining !== undefined ? Math.max(0, total - remaining) : 0;
     const resources = project?.resourcesCurrent ?? project?.resources ?? reference.resources;
     byId.set(id, {
-      ...original, ...resourcesFor(resources, original),
+      ...original, needs: project?.needs ?? TRAVAUX.needs(resources), waterGain: EAU_CHANTIERS[id] || 0,
       id, parent: Number(project?.parent ?? reference.parent) || 0, order: reference.order, nom: reference.name, icon: reference.icon,
       pa: MH.constructionPA(total, invested, observed?.special?.workshop ?? 0),
-      def: MH.number(project?.def) ?? reference.defense, tmp: project?.temporary == null ? reference.temporary : MH.flag(project.temporary),
+      fullPA: MH.constructionPA(total, 0, observed?.special?.workshop ?? 0),
+      def: reference.defense, tmp: project?.temporary == null ? reference.temporary : MH.flag(project.temporary),
       rarity: MH.number(project?.rarityCurrent) ?? reference.rarity,
       complete: completedIds.has(id) || completedNames.has(key), live: Boolean(project)
     });
@@ -1695,7 +1675,8 @@ function catalogue() {
     const total = MH.number(project.paCurrent) ?? MH.number(project.pa) ?? 0;
     const invested = Math.max(0, total - (MH.number(project.actions) ?? total));
     byId.set(id, {
-      ...resourcesFor(project.resourcesCurrent ?? project.resources),
+      needs: project.needs ?? TRAVAUX.needs(project.resourcesCurrent ?? project.resources), waterGain: 0,
+      fullPA: MH.constructionPA(total, 0, observed?.special?.workshop ?? 0),
       id, parent: Number(project.parent) || 0, order: project.order ?? 0, nom: name,
       pa: MH.constructionPA(total, invested, observed?.special?.workshop ?? 0),
       def: MH.number(project.def) ?? 0, tmp: MH.flag(project.temporary),
@@ -1704,7 +1685,7 @@ function catalogue() {
   }
   for (const old of legacy.values()) {
     const id = 'local-' + MH.name(old.nom);
-    byId.set(id, { ...old, id, parent: 0, order: 99999, complete: completedNames.has(MH.name(old.nom)), local: true });
+    byId.set(id, { ...old, needs: {...TRAVAUX.fromLegacy(old), ...(old.eau < 0 ? {water:-old.eau} : {})}, waterGain: Math.max(0,old.eau), fullPA:old.pa, id, parent: 0, order: 99999, complete: completedNames.has(MH.name(old.nom)), local: true });
   }
   for (const project of byId.values()) {
     const parent = byId.get(String(project.parent));
@@ -1720,7 +1701,9 @@ function catalogue() {
       project.canConfirm = true;
     } else project.reason = '';
   }
-  return [...byId.values()];
+  const entries = [...byId.values()];
+  catalogueCache = {observed, stamp, entries};
+  return entries;
 }
 
 function catalogueTree(entries) {
@@ -1764,33 +1747,14 @@ function loadSelection() {
 function saveSelection() {
   if (!currentProfile || !finalizedPA()) return;
   const current = getDayData(currentProfile, currentDay);
-  const live = readObservedDay()?.chantiers;
-  const observed = current.myhordesObserved;
-  const selectedKeys = new Set(selectedChantiers.map(MH.name));
   const updates = { selection: {
     items: [...selectedChantiers], scie: document.getElementById('sel_scie').checked,
     manufacture: document.getElementById('sel_manufacture').checked,
     confirmed: current.selection?.confirmed ?? []
   }};
-  if (observed && Array.isArray(live)) {
-    updates.myhordesObserved = { ...observed, chantiers: live.filter(project => selectedKeys.has(MH.name(project.name))) };
-  }
   setDayData(currentProfile, currentDay, updates);
-  renderSelectionList();
+  for (const box of document.querySelectorAll('#selectionList input')) box.checked = selectedChantiers.includes(box.value);
   renderSelectionResume();
-}
-
-function coutTransfo(c) {
-  return TRANSFO_COST(Object.fromEntries(Object.keys(TRANSFO_PAR_UNITE).map(key => [key, c[key] ?? 0])));
-}
-
-function TRANSFO_COST(requirements) {
-  const scie = Number(document.getElementById('sel_scie').checked);
-  const manu = Number(document.getElementById('sel_manufacture').checked);
-  const observed = readObservedDay();
-  const units = Object.entries(TRANSFO_PAR_UNITE).reduce((sum, [key, ratio]) =>
-    sum + Math.max(0, (requirements[key] ?? 0) - (bankStock(key, observed) ?? 0)) * ratio, 0);
-  return units * Math.max(1, 3 - scie - manu);
 }
 
 function renderSelectionList(){
@@ -1800,13 +1764,14 @@ function renderSelectionList(){
   if (!finalizedPA()) { container.replaceChildren(); return; }
   const repository = catalogueTree(catalogue());
   const filtered = repository.filter(c => MH.name(c.nom).includes(search) && (!availableOnly || !c.reason));
-  container.replaceChildren();
+  const fragment = document.createDocumentFragment();
   if (!filtered.length) {
     const empty = document.createElement('p');
     empty.className = 'empty-state';
     empty.textContent = 'Aucun chantier trouvé.';
-    container.append(empty);
+    fragment.append(empty);
   }
+  const context = cityContext();
   for (const c of filtered) {
     const row = document.createElement('div');
     row.className = 'catalog-tree-row' + (c.reason ? ' is-unavailable' : '');
@@ -1815,6 +1780,7 @@ function renderSelectionList(){
     label.className = 'catalog-row';
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
+    checkbox.value = c.nom;
     checkbox.checked = selectedChantiers.includes(c.nom);
     checkbox.disabled = Boolean(c.reason) || !finalizedPA();
     checkbox.addEventListener('change', () => toggleChantier(c.nom));
@@ -1822,7 +1788,7 @@ function renderSelectionList(){
     content.textContent = c.nom;
     const detail = document.createElement('small');
     const status = c.reason || (c.live ? 'Disponible en jeu' : readObservedDay() ? 'Disponible selon le catalogue' : 'Catalogue');
-    const notes = [status, c.tmp ? 'Temporaire' : '', c.eau ? c.eau + ' eau' : ''].filter(Boolean);
+    const notes = [status, c.tmp ? 'Temporaire' : '', c.needs.water ? '−' + c.needs.water + ' rations' : '', c.waterGain ? '+' + c.waterGain + ' au puits' : '', projectRatio(c, context)].filter(Boolean);
     detail.textContent = `${c.def} déf. · ${c.pa} PA · ${notes.join(' · ')}`;
     content.append(detail);
     const sprite = document.createElement('span');
@@ -1849,8 +1815,9 @@ function renderSelectionList(){
       });
       row.append(confirmPlan);
     }
-    container.append(row);
+    fragment.append(row);
   }
+  container.replaceChildren(fragment);
 }
 
 function toggleChantier(nom){
@@ -1875,57 +1842,21 @@ function renderSelectionResume(){
     }
   }
   updateBudgetBar(plan);
-  const { projects: chantiers, pa: paC, transformations: paTr, defense: defTot, water: eauTot, resources: obj } = plan;
-  if(!chantiers.length){empty.style.display='';resume.classList.add('hidden');return;}
-  empty.style.display='none';resume.classList.remove('hidden');
-  const autresList=[],alertes=[];
-  for (const c of chantiers) {
-    if (c.reason) continue;
-    if(c.autres) autresList.push(`${c.nom} : ${c.autres}`);
-    if(c.tmp) alertes.push(`⚠ <b>${escapeHtml(c.nom)}</b> est temporaire (1 jour)`);
-    if(c.eau<0) alertes.push(`💧 <b>${escapeHtml(c.nom)}</b> consomme ${Math.abs(c.eau)} eau`);
-    if(c.eau>0) alertes.push(`💧 <b>${escapeHtml(c.nom)}</b> produit ${c.eau} eau`);
-  }
-
-  if(obj.pve>0)    alertes.push(`⚠ Ressource rare : <b>${obj.pve} PVE</b>`);
-  if(obj.beton>0)  alertes.push(`⚠ Ressource rare : <b>${obj.beton} béton</b>`);
-  if(obj.explo>0)  alertes.push(`⚠ Ressource rare : <b>${obj.explo} explosifs</b>`);
-  if(obj.rustine>0)alertes.push(`⚠ Ressource rare : <b>${obj.rustine} rustines</b>`);
-  if(obj.detona>0) alertes.push(`⚠ Ressource rare : <b>${obj.detona} détonateurs</b>`);
-
-  document.getElementById('sel_paChantiers').textContent=paC+' PA';
-  document.getElementById('sel_paTransfo').textContent=paTr+' PA';
-  document.getElementById('sel_paTotal').textContent=(paC+paTr)+' PA';
-  document.getElementById('sel_defTotal').textContent=defTot+' :def:';
-
-  const alertesBox=document.getElementById('sel_alertesBox');
-  document.getElementById('sel_alertes').innerHTML=alertes.join('<br>');
-  alertesBox.style.display=alertes.length?'':'none';
-
-  const lignesObj=[];
-  if(obj.ferraille>0) lignesObj.push(`<b>${obj.ferraille}</b> ferraille`);
-  if(obj.structure>0) lignesObj.push(`<b>${obj.structure}</b> structures métalliques`);
-  if(obj.planche>0)   lignesObj.push(`<b>${obj.planche}</b> planches`);
-  if(obj.poutre>0)    lignesObj.push(`<b>${obj.poutre}</b> poutres`);
-  if(obj.tole>0)      lignesObj.push(`<b>${obj.tole}</b> tôles`);
-  if(obj.beton>0)     lignesObj.push(`<b>${obj.beton}</b> béton`);
-  if(obj.explo>0)     lignesObj.push(`<b>${obj.explo}</b> explosifs`);
-  if(obj.pve>0)       lignesObj.push(`<b>${obj.pve}</b> PVE`);
-  if(obj.rustine>0)   lignesObj.push(`<b>${obj.rustine}</b> rustines`);
-  if(obj.detona>0)    lignesObj.push(`<b>${obj.detona}</b> détonateurs`);
-  autresList.forEach(a=>lignesObj.push(escapeHtml(a)));
-  document.getElementById('sel_objets').innerHTML=lignesObj.map(l=>`<div>${l}</div>`).join('')||'<div style="color:var(--text-3);font-style:italic">Aucun objet requis.</div>';
-
-  const stockNode = document.getElementById('sel_stock');
-  const observed = readObservedDay();
-  stockNode.hidden = !Array.isArray(observed?.bank) && !observed?.stock;
-  if (!stockNode.hidden) {
-    const shortages = Object.entries(obj).filter(([key, count]) => count > bankStock(key, observed))
-      .map(([key, count]) => `${count - bankStock(key, observed)} ${RESOURCE_KEYS[key][0]}`);
-    stockNode.textContent = shortages.length ? 'Manque en banque : ' + shortages.join(', ') :
-      'Les ressources suivies sont disponibles en banque.';
-  }
-
+  const chantiers = plan.projects;
+  empty.hidden = Boolean(chantiers.length);
+  resume.classList.toggle('hidden', !chantiers.length);
+  if (!chantiers.length) return;
+  document.getElementById('sel_paChantiers').textContent = plan.pa + ' PA';
+  document.getElementById('sel_paTransfo').textContent = plan.transformations + ' PA';
+  document.getElementById('sel_paTotal').textContent = plan.total + ' PA';
+  document.getElementById('sel_defTotal').textContent = plan.defense + ' :def:';
+  document.getElementById('sel_ratio').textContent = fmtRatio(plan);
+  document.getElementById('sel_objets').innerHTML = materialDetails(plan);
+  const warnings = projectWarnings(chantiers.filter(c => !c.reason));
+  document.getElementById('sel_alertesBox').style.display = warnings.length ? '' : 'none';
+  document.getElementById('sel_alertes').textContent = warnings.join(' · ');
+  document.getElementById('sel_stock').hidden = false;
+  document.getElementById('sel_stock').textContent = 'À rapporter après transformations : ' + bagText(plan.missing);
   const selected = document.getElementById('selectedList');
   selected.replaceChildren();
   for (const c of chantiers) {
@@ -1943,15 +1874,7 @@ function renderSelectionResume(){
     selected.append(row);
   }
 
-  const lignesBB=chantiers.filter(c => !c.reason).map(c=>`${c.nom} : ${c.def} :def: — ${c.pa} :pa: construction${c.tmp?' (temporaire)':''}`);
-  const eauLine=eauTot!==0?`\nSolde eau : ${eauTot>0?'+':''}${eauTot}`:'';
-  const texte=`[rp=Chantiers :build:]
-${lignesBB.join('\n')}
-
-Total défense : ${defTot} :def:
-Total PA : ${paC+paTr} :pa: (dont ${paTr} :pa: de transfo)${eauLine}
-[/rp]`;
-  document.getElementById('texteOutputSel').textContent=texte.trim();
+  document.getElementById('texteOutputSel').textContent = planBB('Chantiers :build:', chantiers.filter(c => !c.reason), plan);
 }
 
 function renderCitySummary() {
@@ -1987,7 +1910,7 @@ function autoFillDay(previous, observed, priorDay) {
     .concat(CHANTIERS_MODIF.map(c => [c.id, c.levels.length - 1])));
   const chantiers = { ...previous.chantiers };
   for (const [key, max] of Object.entries(maxLevel)) {
-    if (observed.levels[key] !== undefined) chantiers[key] = Math.min(max, observed.levels[key]);
+    if (key !== 'scie' && observed.levels[key] !== undefined) chantiers[key] = Math.min(max, observed.levels[key]);
   }
   const pa = setDefined({ ...previous.pa }, observed.pAs);
   const prevision = setDefined({ ...previous.prevision }, {
@@ -1996,12 +1919,11 @@ function autoFillDay(previous, observed, priorDay) {
     nbOD: observed.items, nbGardiens: observed.guardians, defAmes: observed.souls
   });
   const selection = setDefined({ ...previous.selection }, {
-    scie: chantiers.scie === undefined ? undefined : chantiers.scie > 0,
     manufacture: chantiers.manu === undefined ? undefined : chantiers.manu > 0
   });
   const { bank, buildings, housing, roster, chantiers: live, ...myhordesObserved } = observed;
   if (Array.isArray(bank)) {
-    myhordesObserved.stock = Object.fromEntries(Object.keys(RESOURCE_KEYS).map(key => [key, bankStock(key, observed)]));
+    myhordesObserved.inventory = TRAVAUX.stock(bank);
   }
   if (observed.max !== undefined) prevision.estimAvecAmes = true;
   if (prevision.maisonsApi !== false && Array.isArray(housing) &&
@@ -2015,8 +1937,8 @@ function autoFillDay(previous, observed, priorDay) {
     prevision.maisons = houses;
   }
   if (Array.isArray(live)) {
-    const selected = new Set((selection.items ?? []).map(MH.name));
-    myhordesObserved.chantiers = live.filter(project => selected.has(MH.name(project.name)));
+    myhordesObserved.chantiers = live.map(({id, name, parent, order, pa, paCurrent, actions, def, rarity, rarityCurrent, temporary, resourcesCurrent, resources}) =>
+      ({id, name: name?.fr ?? name, parent, order, pa, paCurrent, actions, def, rarity, rarityCurrent, temporary, needs: TRAVAUX.needs(resourcesCurrent ?? resources)}));
   }
   const residences = MAISONS.reconcile(roster, previous.residences, priorDay?.residences, MAISON_DEF_NIV);
   const paChantiersRealises = { ...previous.paChantiersRealises };
@@ -2034,7 +1956,8 @@ function autoFillDay(previous, observed, priorDay) {
       resident.apiLevel < plan.to || !AMEL_COUTS[plan.from]) continue;
     paMaisonsRealises[key] = (chantiers.pu ? AMEL_COUTS[plan.from].apu : AMEL_COUTS[plan.from].spu).pa;
   }
-  return { ...previous, chantiers, pa, prevision, selection, myhordesObserved, residences, paMaisonsRealises, paChantiersRealises };
+  const arrivals = TRAVAUX.arrivalsAfterRefresh(previous.arrivals, previous.myhordesObserved?.inventory?.good, myhordesObserved.inventory?.good);
+  return { ...previous, arrivals, chantiers, pa, prevision, selection, myhordesObserved, residences, paMaisonsRealises, paChantiersRealises };
 }
 
 for (const field of document.querySelectorAll('.field')) {
@@ -2406,7 +2329,7 @@ for (const [id, text] of Object.entries(fieldHelpText)) {
   if (input) helpFor(input.labels?.[0] ?? input, text);
 }
 
-load();restoreActiveProfile();refreshProfileSelect();loadProfile();
+setupPlanning();load();restoreActiveProfile();refreshProfileSelect();loadProfile();
 
 const myhDialog = document.getElementById('myhDialog');
 const myhForm = document.getElementById('myhForm');
@@ -2577,6 +2500,7 @@ async function syncMyHordes(userkey) {
     currentProfile = id;
     refreshProfileSelect();
     loadProfile();
+    if ($id('tab-libre').classList.contains('active')) openPlanningTab('chantiers');
     myhConnected = true;
     myhForm.hidden = true;
     myhRefresh.hidden = false;

@@ -232,3 +232,50 @@ html[data-layout="mobile"] .pa-gauge-label { grid-column: 2; grid-row: 1; font-s
 html[data-layout="mobile"] .pa-gauge-detail { font-size: .66rem; }
 html[data-layout="mobile"] .pa-remaining { grid-column: 3; grid-row: 1; font-size: .84rem; }
 html[data-layout="mobile"] .pa-tube { grid-column: 1/-1; grid-row: 2; height: 17px; }
+
+/* Planning and inventory */
+.hero-inner { padding-block: clamp(24px, 3.2vw, 45px); }
+.hero h1 { font-size: clamp(34px, 5.2vw, 58px); }
+.plan-actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .45rem .7rem; margin-block: .6rem; }
+.plan-actions > .small-btn, .supply-lines .small-btn { min-height: 36px; }
+.plan-field { display: grid; flex: 0 1 auto; gap: .3rem; max-width: 100%; color: var(--text-2); font-weight: 600; font-size: .84rem; }
+.plan-field input, .plan-field select { min-height: 36px; width: min(230px, 100%); background: var(--bg-card); border: 1px solid var(--border-md); border-radius: 6px; color: var(--text); padding: .35rem .5rem; }
+.plan-field input[type="number"] { width: min(125px, 100%); }
+.plan-field input[type="search"] { width: 100%; }
+.catalog-scroll { overflow: auto; max-height: 540px; margin-block: .55rem; }
+.fold { border-top: 1px solid var(--border); padding-top: .6rem; margin-block: .65rem .3rem; }
+.fold summary { cursor: pointer; color: var(--green-dark); font-weight: 650; }
+.fold[open] > summary { margin-bottom: .6rem; }
+.plan-dialog { width: min(850px, calc(100% - 24px)); max-height: min(86vh, 760px); background: var(--bg-card); }
+.plan-dialog header { position: sticky; top: -1.5rem; z-index: 1; background: var(--bg-card); }
+.guide-steps { margin: 0; padding-left: 1.4rem; }
+.guide-steps li { padding: .42rem .25rem; line-height: 1.5; }
+.table-scroll { max-width: 100%; overflow: auto; margin-block: .55rem; border: 1px solid var(--border); border-radius: 6px; }
+.plan-table { width: 100%; border-collapse: collapse; font-size: .83rem; }
+.plan-table th, .plan-table td { border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; padding: .42rem .55rem; }
+.plan-table thead th { background: var(--bg-section); font-size: .79rem; }
+.plan-table tbody td { font-variant-numeric: tabular-nums; min-width: 56px; }
+.plan-table tbody th { min-width: 130px; font-weight: 550; }
+.plan-table tr:last-child > * { border-bottom: 0; }
+.item-pixel { width: 16px; height: 16px; display: inline-block; vertical-align: -3px; background: url('./objets.png') no-repeat; image-rendering: pixelated; }
+.plan-total { font: bold 1.25rem var(--display); padding: .6rem 0; }
+.plan-total span { font-size: 1rem; color: var(--sage); }
+.ratio-note { margin: .55rem 0 .7rem; }
+.supply-lines { display: flex; flex-wrap: wrap; gap: .4rem; margin-block: .5rem; }
+.balance-metrics { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(150px,100%),1fr)); gap: .5rem; margin-block: .8rem; }
+.balance-metrics > div { background: var(--bg-section); padding: .55rem .65rem; border-radius: 6px; }
+.balance-metrics dt { font-size: .8rem; color: var(--text-2); }
+.balance-metrics dd { margin: .28rem 0 0; font: bold 1.1rem var(--display); color: var(--text); }
+.manual-built { max-height: 230px; overflow: auto; margin-bottom: .6rem; }
+#journal { padding-top: 1rem; }
+.text-out { white-space: pre-wrap; overflow-wrap: anywhere; }
+html[data-layout="mobile"] .nav { grid-template-columns: repeat(7,minmax(0,1fr)); }
+html[data-layout="mobile"] .nav:has(button[hidden]) { display: flex; justify-content: center; }
+html[data-layout="mobile"] .nav:has(button[hidden]) .nav-btn { min-width: 78px; }
+html[data-layout="mobile"] .topbar-title { white-space: normal; font-size: clamp(16px,5vw,22px); }
+html[data-layout="mobile"] .nav-btn { font-size: clamp(.55rem,2.1vw,.68rem); }
+html[data-layout="mobile"] .plan-field input, html[data-layout="mobile"] .plan-field select { min-height: 42px; font-size: 16px; }
+html[data-layout="mobile"] .plan-dialog { max-height: 89dvh; padding: .9rem; }
+html[data-layout="mobile"] .plan-dialog header { top: -.9rem; }
+html[data-layout="mobile"] .free-summary { grid-row: 1; }
+.plan-actions .small-btn, .supply-lines .small-btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
