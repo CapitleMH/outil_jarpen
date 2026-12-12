@@ -330,7 +330,7 @@
             <div id="chantiersList"></div>
           </div>
           <div class="card">
-            <div class="card-title">Chantiers modificateurs</div>
+            <h2 class="card-title" id="modifierWorksTitle">Chantiers modificateurs</h2>
             <div id="modifList"></div>
           </div>
         </div>
@@ -346,10 +346,6 @@
               <select id="voteNiveau" onchange="onVoteNiveauChange()"></select>
             </div>
             <div id="voteGainField" class="gain-info hidden"></div>
-          </div>
-          <div class="card">
-            <div class="card-title">Récapitulatif</div>
-            <div id="recapChantiers"></div>
           </div>
         </div>
       </div>
@@ -369,7 +365,6 @@
                 <div class="field"><label for="estimMin">Estimation basse</label><input type="number" id="estimMin" min="0" placeholder="Non renseignée" oninput="saveDay()"></div>
                 <div class="field"><label for="estim">Estimation haute</label><input type="number" id="estim" min="0" value="0" oninput="saveDay()"></div>
               </div>
-              <p class="field-hint">Les bornes de la tour de guet incluent déjà les âmes rouges présentes ou supposées.</p>
               <div class="inline2">
                 <div class="field"><label for="risque">Marge retranchée de la fourchette (%)</label><input type="number" id="risque" min="0" max="100" value="0" oninput="saveDay()"></div>
                 <div class="field"><label for="defHab">Défense individuelle minimale</label><input type="number" id="defHab" min="0" value="0" oninput="saveDay()"></div>
@@ -379,8 +374,7 @@
               <div class="field"><label for="amesRouges">Âmes rouges certaines</label><input type="number" id="amesRouges" min="0" step="1" value="0" oninput="saveDay()"></div>
               <label class="checkbox-row"><input type="checkbox" id="inclureAmesPotentielles" onchange="toggleSoulFields();saveDay()"> Prendre en compte les âmes potentielles</label>
               <div class="field" id="soulsScenario" hidden><label for="amesPotentielles">Âmes potentiellement rouges</label><input type="number" id="amesPotentielles" min="0" step="1" value="0" oninput="saveDay()"></div>
-              <div class="field"><label for="amesAPurifier">Âmes prévues pour la purification aujourd’hui</label><input type="number" id="amesAPurifier" min="0" step="1" value="0" oninput="saveDay()"></div>
-              <p class="field-hint">Chaque âme rouge augmente l’attaque de 4 %, ou de 2 % avec la SPA niveau 2 ou plus. Le maximum est de 20 %. Une âme purifiée perd son effet sur l’attaque.</p>
+              <div class="field"><label for="amesAPurifier">Âmes prévues pour la purification aujourd’hui</label><input type="number" id="amesAPurifier" min="0" step="1" value="0" oninput="saveDay(this.id)"></div>
             </div>
 
             <div class="section-box">
@@ -393,8 +387,16 @@
                 <div class="field"><label>Nombre de gardiens</label><input type="number" id="nbGardiens" min="0" value="0" oninput="saveDay()"></div>
               </div>
               <label class="checkbox-row"><input type="checkbox" id="murailleConstruite" onchange="saveDay(this.id)"> Muraille construite</label>
-              <div class="field"><label for="defAmes">Défense des âmes purifiées</label><div class="defense-input"><input type="number" id="defAmes" min="0" placeholder="Non renseignée" oninput="saveDay(this.id)"><img src="./def.gif" alt="défense"></div></div>
-              <p class="field-hint" id="soulDefenseSource" hidden>Ce relevé inclut les âmes purifiées dans le total. Tu peux renseigner leur contribution.</p>
+              <div class="field">
+                <label for="defAmesTotal">Défense des âmes purifiées</label>
+                <div class="rvalue"><output id="defAmesTotal" aria-live="polite">—</output></div>
+              </div>
+              <details class="fold">
+                <summary>Défense des âmes déjà acquise</summary>
+                <div class="field"><label for="defAmes">Défense avant les purifications prévues</label>
+                  <div class="defense-input"><input type="number" id="defAmes" min="0" placeholder="Non renseignée" oninput="saveDay(this.id)"><img src="./def.gif" alt="défense"></div>
+                </div>
+              </details>
             </div>
 
             <div class="section-box">
@@ -423,7 +425,7 @@
               <div class="maisons-total" id="maisonsTotal">Défense des habitations · <span>0</span> <img class="defense-icon" src="./def.gif" alt="défense"></div>
             </div>
 
-            <div class="section-box">
+            <div class="section-box" id="reacteurSection" hidden>
               <div class="section-box-title">Réacteur</div>
               <div class="inline2">
                 <div class="field"><label>Simuler une perte liée au réacteur ?</label>
@@ -431,7 +433,7 @@
                     <option value="0">Non</option><option value="1">Oui</option>
                   </select>
                 </div>
-                <div class="field hidden" id="reacteurField">
+                <div class="field" id="reacteurField" hidden>
                   <label>Perte anticipée</label>
                   <input type="number" id="reacteurPerte" min="100" max="250" value="150" oninput="saveDay()">
                 </div>
@@ -618,11 +620,12 @@
         <h2 class="card-title">Finalise d’abord les PA du jour</h2>
         <p>Le catalogue devient sélectionnable après validation du budget de cette journée.</p>
         <button type="button" class="btn-primary" onclick="openPlanningTab('pa')">Aller aux points d’action</button>
+        <button type="button" class="small-btn" onclick="openSupply()">Apports du jour</button>
       </section>
       <div class="two-col" id="selectionControls" hidden>
         <div>
           <div class="card">
-            <div class="plan-actions"><button class="small-btn" onclick="openBank()">Banque et apports</button><button class="small-btn" onclick="openComparator()">Comparateur</button></div>
+            <div class="plan-actions"><button class="small-btn" onclick="openSupply()">Apports du jour</button><button class="small-btn" onclick="openComparator()">Comparateur</button></div>
             <div class="section-box">
               <div class="field">
                 <label for="selSearch">Rechercher un chantier</label>
@@ -683,8 +686,8 @@
 
 <footer class="site-footer">
   <strong>Outil communautaire indépendant</strong>
-  <p>Le site Les reliques de la Sainte-Järpen est un outil non officiel, sans affiliation avec MyHordes ni son équipe. Son interface est propre à la communauté Järpen.</p>
-  <p>Les pictogrammes PA et défense, le sprite de la table et les icônes de chantiers et d’objets proviennent des <a href="https://gitlab.com/eternaltwin/myhordes/myhordes/-/tree/master/assets/img" target="_blank" rel="noopener noreferrer">ressources graphiques de MyHordes</a>. Sprites de MyHordes et de ses auteurs, regroupés en planches pour l’affichage sous <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a>. Les données de référence du catalogue proviennent de <a href="https://github.com/Zenoo/zen-hordes/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Zen Hordes (licence MIT)</a>.</p>
+  <p>Le site des reliques de la Sainte-Järpen est un outil non officiel, sans affiliation avec MyHordes ni son équipe.</p>
+  <p>Les pictogrammes PA et défense, le sprite de la table et les icônes de chantiers et d’objets proviennent des <a href="https://gitlab.com/eternaltwin/myhordes/myhordes/-/tree/master/assets/img" target="_blank" rel="noopener noreferrer">ressources graphiques de MyHordes</a> sous licence <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a>.</p>
 </footer>
 </div>
 
@@ -743,6 +746,7 @@ const CHANTIERS_MODIF = [
   {id:'spa', name:'Source purificatrice d’âme (SPA)', levels:['Non construite','Base · 4 % par âme rouge','Niveau 1 · 4 % par âme rouge','Niveau 2 · 2 % par âme rouge','Niveau 3 · 2 % par âme rouge']},
   {id:'manu',name:'Manufacture',                 levels:['Non construite','Construite']},
   {id:'pu',  name:"Plan d'urbanisme (PU)",       levels:['Non construit','Construit']},
+  {id:'reactor', name:'Réacteur soviétique',    levels:['Non construit','Construit']},
 ];
 
 let data={}, currentProfile=null, currentDay=1;
@@ -873,7 +877,9 @@ function loadMaisonsFields(maisons){
 }
 
 function renderChantiers(){
-  const dd=getDayData(currentProfile,currentDay),ch=dd.chantiers||{};
+  const dd = getDayData(currentProfile, currentDay);
+  const ch = { ...dd.chantiers };
+  ch.reactor ??= Number(MH.reactorBuilt(readObservedDay()));
 
   const defList=document.getElementById('chantiersList');defList.innerHTML='';
   CHANTIERS_DEF.forEach(c=>{
@@ -895,7 +901,7 @@ function renderChantiers(){
     modList.appendChild(row);
   });
 
-  updateVoteSelect();renderRecap();
+  updateVoteSelect();
   // Sauvegarder les valeurs affichées dans les selects (DOM → données)
   const chToSave={...ch};
   document.querySelectorAll('.chantier-sel[data-cid]').forEach(el=>{
@@ -908,6 +914,8 @@ function renderChantiers(){
 function updateChantier(id,val){
   const dd=getDayData(currentProfile,currentDay),ch=dd.chantiers||{};
   ch[id]=parseInt(val);setDayData(currentProfile,currentDay,{chantiers:ch});renderChantiers();updateAmelSummary();
+  toggleReacteur();
+  renderSoulDefense();
 }
 
 function updateVoteSelect(){
@@ -937,7 +945,7 @@ function updateVoteDetails(){
   const nivField=document.getElementById('voteNiveauField'),gainField=document.getElementById('voteGainField'),nivSel=document.getElementById('voteNiveau');
   if(!vote){
     nivField.classList.add('hidden');gainField.classList.add('hidden');
-    setDayData(currentProfile,currentDay,{voteSoir:'',voteNiveau:null});renderRecap();return;
+    setDayData(currentProfile,currentDay,{voteSoir:'',voteNiveau:null});return;
   }
   setDayData(currentProfile,currentDay,{voteSoir:vote});
   const defC=CHANTIERS_DEF.find(c=>c.id===vote),modC=CHANTIERS_MODIF.find(c=>c.id===vote);
@@ -963,7 +971,6 @@ function updateVoteDetails(){
     gainField.classList.remove('hidden');gainField.textContent=gainTxt;
     setDayData(currentProfile,currentDay,{voteNiveau:newLvl});
   }
-  renderRecap();
 }
 
 function onVoteNiveauChange(){
@@ -971,28 +978,7 @@ function onVoteNiveauChange(){
   const vote=document.getElementById('voteSoir').value,tgt=parseInt(document.getElementById('voteNiveau').value);
   const defC=CHANTIERS_DEF.find(c=>c.id===vote);
   if(defC){const curLvl=ch[vote]??0;document.getElementById('voteGainField').textContent='+'+(defC.vals[tgt]-defC.vals[curLvl])+' def gagnés';}
-  setDayData(currentProfile,currentDay,{voteNiveau:tgt});renderRecap();
-}
-
-function renderRecap(){
-  const dd=getDayData(currentProfile,currentDay),ch=dd.chantiers||{};
-  let html='',total=0;
-  CHANTIERS_DEF.forEach(c=>{
-    const lvl=ch[c.id]??0;
-    if(lvl>0){html+=`<div class="chantier-row"><div class="chantier-name">${c.name} — ${lvl === 1 ? 'Base' : 'Niv. ' + (lvl - 1)}</div><div style="font-size:12px;color:var(--text-2);text-align:right">${c.vals[lvl]} def</div></div>`;total+=c.vals[lvl];}
-  });
-  const fddLvl=ch['fdd']??0,adLvl=ch['ad']??0,qcLvl=ch['qc']??0;
-  html+=`<div class="chantier-row"><div class="chantier-name">FDD</div><div style="font-size:12px;color:var(--text-2);text-align:right">${fddLvl>0?'×'+[1,1.5,2,2.5,3][fddLvl]:'non construit'}</div></div>`;
-  html+=`<div class="chantier-row"><div class="chantier-name">AD</div><div style="font-size:12px;color:var(--text-2);text-align:right">${adLvl>0?'+'+Math.round([0,.10,.11,.12,.13][adLvl]*100)+'%':'non construit'}</div></div>`;
-  html+=`<div class="chantier-row"><div class="chantier-name">QC</div><div style="font-size:12px;color:var(--text-2);text-align:right">${qcLvl===1?'×0,8 maisons':'×0,4 maisons'}</div></div>`;
-  const vote=dd.voteSoir,defC=CHANTIERS_DEF.find(c=>c.id===vote);
-  if(defC&&dd.voteNiveau){
-    const gain=defC.vals[dd.voteNiveau]-defC.vals[ch[vote]??0];
-    html+=`<div class="chantier-row" style="color:var(--green)"><div class="chantier-name">Vote: ${defC.name}</div><div style="font-size:12px;text-align:right">+${gain} def</div></div>`;
-    total+=gain;
-  }
-  html+=`<div class="chantier-row" style="font-weight:600;border-top:1px solid var(--border);padding-top:6px;margin-top:4px"><div class="chantier-name">Total des chantiers suivis</div><div style="font-size:12px;color:var(--text-2);text-align:right">${total} def</div></div>`;
-  document.getElementById('recapChantiers').innerHTML=html||'<div class="empty-state">Aucun chantier construit.</div>';
+  setDayData(currentProfile,currentDay,{voteNiveau:tgt});
 }
 
 /* ── PRÉVISION ── */
@@ -1014,11 +1000,11 @@ function loadPrevisionFields(){
   }
   document.getElementById('murailleConstruite').checked = p.murailleConstruite ?? wall.built ?? (p.defBase > 10);
   document.getElementById('defAmes').value = p.defAmes ?? observed?.souls ?? '';
-  document.getElementById('soulDefenseSource').hidden = observed?.total === undefined || observed.souls !== undefined;
   document.getElementById('maisonsApiField').hidden = observed?.houses === undefined;
   document.getElementById('maisonsApi').checked = observed?.houses !== undefined && p.maisonsApi !== false;
   document.getElementById('inclureAmesPotentielles').checked = Boolean(p.inclureAmesPotentielles);
   toggleSoulFields();
+  renderSoulDefense();
   document.getElementById('utiliserDebordement').checked = Boolean(p.utiliserDebordement);
   toggleOverflowFields();
   toggleReacteur();
@@ -1037,8 +1023,28 @@ function toggleOverflowFields() {
   document.getElementById('defHab').disabled = enabled;
 }
 
-function toggleReacteur(){
-  document.getElementById('reacteurField').classList.toggle('hidden', document.getElementById('reacteurActif').value === '0');
+function toggleReacteur() {
+  const built = getChantierLvl('reactor') > 0;
+  document.getElementById('reacteurSection').hidden = !built;
+  document.getElementById('reacteurField').hidden = !built || document.getElementById('reacteurActif').value !== '1';
+}
+
+function defenseField(id) {
+  return Math.max(0, MH.number(document.getElementById(id).value) ?? 0);
+}
+
+function soulScenario(chantiers = getDayData(currentProfile, currentDay).chantiers ?? {}) {
+  const certain = TRAVAUX.qty(defenseField('amesRouges'));
+  const potential = document.getElementById('inclureAmesPotentielles').checked ? TRAVAUX.qty(defenseField('amesPotentielles')) : 0;
+  const purify = TRAVAUX.qty(defenseField('amesAPurifier'));
+  const currentPurifierLevel = (chantiers.spa ?? 0) - 1;
+  const acquired = defenseField('defAmes');
+  const gain = MH.purificationDefense(purify, currentPurifierLevel);
+  return { redSouls: certain + potential, purify, currentPurifierLevel, acquired, gain, total: acquired + gain };
+}
+
+function renderSoulDefense(souls = soulScenario()) {
+  showDefenseValue(document.getElementById('defAmesTotal'), souls.total);
 }
 
 function saveDay(changed){
@@ -1057,13 +1063,14 @@ function saveDay(changed){
   p.maisons = getMaisonsData();
   p.maisonsApi = document.getElementById('maisonsApi').checked;
   setDayData(currentProfile, currentDay, { prevision: p });
+  if (changed === 'amesAPurifier' || changed === 'defAmes') renderSoulDefense();
 }
 
 function calculer(){
   const dd = getDayData(currentProfile, currentDay);
   const ch = dd.chantiers || {};
   const observed = readObservedDay();
-  const field = id => Math.max(0, MH.number(document.getElementById(id).value) ?? 0);
+  const field = defenseField;
   const vote = dd.voteSoir;
   const defenseVote = CHANTIERS_DEF.find(c => c.id === vote);
   const nextLevel = (id, max) => {
@@ -1094,8 +1101,9 @@ function calculer(){
   const scale = defenseFactor(nextLevel('ad', 4));
   const observedBase = observed?.base ?? 10;
   const wall = MH.wallReading(observed);
-  const soulDefense = field('defAmes');
-  const remaining = MH.unallocatedDefense(observed, observedScale, observedItemFactor, soulDefense);
+  const souls = soulScenario(ch);
+  renderSoulDefense(souls);
+  const remaining = MH.unallocatedDefense(observed, observedScale, observedItemFactor, souls.acquired);
   const currentVote = defenseVote ? ch[vote] ?? 0 : 0;
   const nominalGain = defenseVote && currentVote > 0
     ? (defenseVote.vals[currentVote + 1] ?? defenseVote.vals[currentVote]) - defenseVote.vals[currentVote] : 0;
@@ -1107,17 +1115,15 @@ function calculer(){
   const baseBuildings = Math.max(0, cityBuildings) + wallDefense;
   const guard = field('nbGardiens') * 5;
   const low = MH.number(document.getElementById('estimMin').value);
-  const certainSouls = Math.floor(field('amesRouges'));
-  const potentialSouls = document.getElementById('inclureAmesPotentielles').checked ? Math.floor(field('amesPotentielles')) : 0;
   const useOverflow = document.getElementById('utiliserDebordement').checked;
   const plan = {
-    max, min: low, margin: field('risque') / 100, redSouls: certainSouls + potentialSouls,
-    purify: field('amesAPurifier'), currentPurifierLevel: (ch.spa ?? 0) - 1,
+    max, min: low, margin: field('risque') / 100, redSouls: souls.redSouls,
+    purify: souls.purify, currentPurifierLevel: souls.currentPurifierLevel,
     purifierLevel: nextLevel('spa', 4) - 1,
     allowance: field(useOverflow ? 'debordementChoisi' : 'defHab'),
     base: observedBase, buildings: baseBuildings, items, guards: guard, houses, other: remaining,
-    souls: soulDefense, voteGain: nominalGain + votedItems - items,
-    reactorLoss: document.getElementById('reacteurActif').value === '1' ? field('reacteurPerte') : 0,
+    souls: souls.total, voteGain: nominalGain + votedItems - items,
+    reactorLoss: ch.reactor > 0 && document.getElementById('reacteurActif').value === '1' ? field('reacteurPerte') : 0,
     beforeVoteScale, scale, devastated: observed?.devastated
   };
   const result = MH.forecast(plan);
@@ -1137,14 +1143,14 @@ function calculer(){
   const lines = [
     '[rp=Attaque :zombie:]',
     `Estimation : ${low === undefined ? '—' : low} à ${max} :zombie:`,
-    `Âmes rouges prises en compte : ${plan.redSouls} · purifications prévues : ${result.purified} · restantes : ${result.remainingSouls}`,
+    `Âmes rouges prises en compte : ${plan.redSouls} · purifications prévues : ${souls.purify}, dont ${result.purified} rouges · rouges restantes : ${result.remainingSouls}`,
     `Attaque après correction : ${result.attack} :zombie:`,
     `${allowanceLabel} : ${result.allowance} :zombie:`,
     `Zombies à défendre net : ${result.net} :zombie:`,
     '[/rp]', '[rp=Ville :build:]',
     `Base : ${plan.base} :def: · chantiers : ${plan.buildings} :def: · habitations : ${houses} :def: · gardiens : ${guard} :def:`,
     `OD : ${bank} en banque + ${moreItems} prévus, × ${votedItemFactor} après vote = ${votedItems} :def:`,
-    `Âmes purifiées : ${plan.souls} :def: · autres contributions estimées : ${plan.other} :def:`,
+    `Âmes purifiées : ${plan.souls} :def: (dont ${souls.gain} :def: prévues) · autres contributions estimées : ${plan.other} :def:`,
     ...(result.required === null ? [] : [
       `Défense brute à faire (hors AD) : ${result.required} :def:`,
       `Défense à afficher avant le vote et l’attaque : ${result.displayedTarget} :def:`
@@ -2329,12 +2335,12 @@ const fieldHelpText = {
   inclureAmesPotentielles: 'Âmes potentielles = âmes dont on n’a pas encore vérifié la couleur mais qui ont passé plus d’une nuit dehors.',
   defHab: 'Défense totale affichée de la maison la plus faiblement défendue. Elle est retranchée du nombre de zombies quand le débordement est désactivé.',
   debordementChoisi: 'Saisis le débordement calculé en dehors de Järpen. Ce nombre remplace la défense individuelle minimale.',
-  amesAPurifier: 'Parmi les âmes rouges comptées ci-dessus, indique combien devraient être purifiées avant l’attaque.',
+  amesAPurifier: 'Saisis les purifications qu’il reste à faire avant l’attaque, quelle que soit la couleur des âmes. Le calcul suppose que les rouges passent en priorité.',
   defChantiers: 'Défense actuelle des autres chantiers, bonus acquis inclus. La Muraille est comptée via sa case. Vide, le champ reprend les chantiers défensifs suivis.',
   nbOD: 'Quantité d’OD déjà en banque avant les retours d’expéditions.',
   nbODPrevus: 'Quantité d’OD estimée ramenée d’expéditions aujourd’hui.',
   nbGardiens: 'Gardiens attendus en ville lors de l’attaque, à raison de 5 points chacun.',
-  defAmes: 'Défense des âmes purifiées.',
+  defAmesTotal: 'Automatiquement mis à jour selon le nombre d’âmes purifiées aujourd’hui et celles précédemment purifiées',
   maisonsApi: 'Garde le total MyHordes ou décoche pour simuler à partir de la liste des maisons.',
   nbRenforts: 'Points supplémentaires à ajouter à la somme du tableau avant le facteur du Quartier Circulaire.',
   reacteurPerte: 'Défense brute à retrancher dans le scénario de perte.',
@@ -2375,7 +2381,9 @@ for (const [id, text] of Object.entries(fieldHelpText)) {
   if (input) helpFor(input.labels?.[0] ?? input, text);
 }
 
-helpFor(document.getElementById('defensiveWorksTitle'), 'Construit ce matin, avant le planning.');
+for (const id of ['defensiveWorksTitle','modifierWorksTitle']) {
+  helpFor(document.getElementById(id), 'Construit ce matin, avant le planning.');
+}
 setupPlanning();load();restoreActiveProfile();refreshProfileSelect();loadProfile();
 
 const myhDialog = document.getElementById('myhDialog');

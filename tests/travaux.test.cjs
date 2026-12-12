@@ -151,3 +151,28 @@ test('read the actual JSON wall contribution, detect the XML wall and preserve t
   assert.equal(MH.unallocatedDefense(xml, 1, 1, 0), 18);
   assert.equal(MH.unallocatedDefense(xml, 1, 1, 12), 6);
 });
+
+test('the SPA credits defense for every soul purified with the level active during the day', () => {
+  for (const [level, perSoul] of [[-1,0],[0,5],[1,10],[2,10],[3,20]]) {
+    assert.equal(MH.purificationDefense(3, level), 3 * perSoul);
+  }
+  assert.equal(MH.purificationDefense(0, 3), 0);
+  assert.equal(MH.purificationDefense(-1, 3), 0);
+  const plan = {...defensePlan, redSouls:2, purify:3, currentPurifierLevel:1, purifierLevel:2,
+    souls:12 + MH.purificationDefense(3, 1)};
+  const result = MH.forecast(plan);
+  assert.equal(result.purified, 2);
+  assert.equal(result.required, 6);
+});
+
+test('detect a completed reactor by prototype or sprite in town data', () => {
+  const town = MH.read({city:{buildings:[{id:126,name:{en:'Reactor'}}]}});
+  const unfinished = MH.read({city:{buildings:[],chantiers:[{id:126}]}});
+  const xml = MH.read({source:'MyHordes XML v2',data:{children:{city:[{children:{
+    building:[{attributes:{img:'/build/images/building/small_arma.4c5859fb.gif'}}]
+  }}]}}});
+  assert.equal(MH.reactorBuilt(town), true);
+  assert.equal(MH.reactorBuilt(unfinished), false);
+  assert.equal(MH.reactorBuilt(xml), true);
+  assert.equal(MH.reactorBuilt({builtIds:['126']}), true);
+});

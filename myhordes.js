@@ -15,7 +15,7 @@ const MH = (() => {
     pu: ['small_urban', 'plan d urbanisme'],
     workshop: ['small_refine', 'atelier'],
     portal: ['small_door_closed', 'portail'],
-    reactor: ['reacteur', 'reacteur nucleaire']
+    reactor: ['small_arma', 'reacteur', 'reacteur nucleaire', 'reacteur sovietique']
   };
 
   function name(value) {
@@ -47,6 +47,11 @@ const MH = (() => {
     return {built,defense:built ? wallDefense : 0};
   }
 
+  function reactorBuilt(observed) {
+    return observed?.levels?.reactor !== undefined ? observed.levels.reactor > 0 :
+      Boolean(observed?.builtIds?.includes('126') || observed?.builtNames?.some(label => keys.reactor.includes(label)));
+  }
+
   function read(town) {
     if (observedTowns.has(town)) return observedTowns.get(town);
     const xml = town.source === 'MyHordes XML v2';
@@ -71,12 +76,12 @@ const MH = (() => {
       }));
       for (const [id, aliases] of Object.entries(keys)) {
         const entry = completed.find(building => aliases.includes(icon(building.img ?? building.icon)) ||
-          aliases.includes(name(building['name-fr'] ?? building.name)) || (id === 'spa' && String(building.id) === '157'));
+          aliases.includes(name(building['name-fr'] ?? building.name)) ||
+          (id === 'spa' && String(building.id) === '157') || (id === 'reactor' && String(building.id) === '126'));
         levels[id] = entry ? 1 + entry.level : 0;
       }
       special = {
-        workshop: Math.max(0, levels.workshop - 1), portal: Math.max(0, levels.portal - 1),
-        reactor: levels.reactor > 0
+        workshop: Math.max(0, levels.workshop - 1), portal: Math.max(0, levels.portal - 1)
       };
       for (const id of Object.keys(special)) delete levels[id];
     }
@@ -142,6 +147,12 @@ const MH = (() => {
     return 100 + Math.min(20, multiplier * Math.max(0, Math.floor(number(count) ?? 0)));
   }
 
+  function purificationDefense(count, purifierLevel) {
+    // The SPA action grants 5, plus 5 at level 1 and another 10 at level 3.
+    const perSoul = purifierLevel < 0 ? 0 : purifierLevel === 0 ? 5 : purifierLevel < 3 ? 10 : 20;
+    return Math.max(0, Math.floor(number(count) ?? 0)) * perSoul;
+  }
+
   function unallocatedDefense(observed, totalFactor, itemFactor, estimatedSouls) {
     if (observed?.total === undefined) return 0;
     const remainder = Math.round(observed.total / totalFactor) - (observed.base ?? 10) -
@@ -178,5 +189,5 @@ const MH = (() => {
     return { attack, net, allowance, purified, remainingSouls, required, displayedTarget };
   }
 
-  return { read, name, icon, number, flag, scale, itemScale, constructionPA, houseContribution, wallDefense, wallReading, redSoulPercent, unallocatedDefense, forecast };
+  return { read, name, icon, number, flag, scale, itemScale, constructionPA, houseContribution, wallDefense, wallReading, reactorBuilt, redSoulPercent, purificationDefense, unallocatedDefense, forecast };
 })();

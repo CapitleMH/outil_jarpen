@@ -285,4 +285,4 @@ html[data-layout="mobile"] .free-summary { grid-row: 1; }
 .defense-input { display: flex; align-items: center; gap: .45rem; }
 .defense-input input { min-width: 0; }
 .hero h1 { overflow-wrap: anywhere; }
-#defensiveWorksTitle { display: inline-block; }
+#defensiveWorksTitle, #modifierWorksTitle { display: inline-block; }

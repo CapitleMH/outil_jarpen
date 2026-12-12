@@ -90,11 +90,12 @@ function setupPlanning() {
     <li><strong>Ouvre ta ville.</strong> Choisis « Connexion MyHordes », colle ton ID externe pour les apps et ouvre ta ville active. « Actualiser » relève le jour, le puits, la banque et les chantiers visibles. « Gérer la ville » permet aussi de commencer à la main.</li>
     <li><strong>Vérifie le registre.</strong> Les flèches changent de jour. Dans Chantiers, règle les niveaux et le vote du soir. Dans Prévision défense, vérifie les maisons et l’attaque puis lance le calcul. Les boutons ? donnent le détail des champs.</li>
     <li><strong>Fixe ton budget de PA.</strong> Dans Points d’action, renseigne ouvriers, techniciens et bonus. Finalise l’estimation pour ouvrir le plan de la ville. La jauge tient compte des chantiers et améliorations de maison réservés.</li>
-    <li><strong>Prépare les ressources.</strong> Ouvre Banque et indique les quantités supplémentaires que les expéditions devraient encore ramener aujourd’hui. À l’actualisation, la hausse du stock réduit l’apport restant du même objet. Corrige-le si le dépôt a une autre origine.</li>
+    <li><strong>Prépare les ressources.</strong> Consulte la Banque pour voir le stock. Dans Sélection chantiers, ouvre « Apports du jour » et indique les quantités que les expéditions devraient encore ramener. À l’actualisation, la hausse du stock réduit l’apport restant du même objet. Corrige-le si le dépôt a une autre origine.</li>
     <li><strong>Choisis les travaux.</strong> Dans Sélection chantiers, coche les projets disponibles. Les composants déjà prêts réduisent les passages à l’atelier. Une transformation fait passer de souche à planche, puis de planche à poutre. Même principe pour débris, ferraille et structure. Une scie réparée portée par le transformateur économise 1 PA par transformation. L’indice déf./PA comprend ces transformations. Dans Maisons, choisis le citoyen et son amélioration.</li>
     <li><strong>Essaie une variante.</strong> La Sélection libre ouvre tout le catalogue, même sans ville. Tu peux simuler un stock, enregistrer une liste comme objectif puis ajouter des variantes au comparateur. Chaque colonne conserve les conditions de l’essai.</li>
     <li><strong>Prépare la suite.</strong> Dans Bilan, choisis les chantiers visés et le dernier jour prévu. Renseigne tes dépenses et trouvailles dans le registre des jours. Chaque partie propose un BBCode à copier sur le forum.</li></ol>`);
-  modal('bankDialog','Banque et apports du jour','<div id="bankBody"></div>');
+  modal('bankDialog','Banque','<div id="bankBody"></div>');
+  modal('supplyDialog','Apports du jour','<div id="citySupply"></div>');
   modal('compareDialog','Comparateur de sélections','<div id="compareBody"></div>');
   $id('guideOpen').onclick=()=>$id('guideDialog').showModal();
   $id('bankOpen').onclick=openBank;
@@ -189,21 +190,33 @@ function renderSupplyEditor(id,simulation) {
   form.onsubmit=e=>{
     e.preventDefault();const k=select.value,n=TRAVAUX.qty(count.value),next={...values};
     if(n) next[k]=n;else delete next[k];
-    if(simulation){free.arrivals=next;persistFree();renderFreeList();renderFreeSummary();renderSupplyEditor(id,true);}
-    else {setDayData(currentProfile,currentDay,{arrivals:next});renderSelectionResume();renderSelectionList();if($id('tab-bilan').classList.contains('active'))renderBilan();renderBank();}
+    if (simulation) {
+      free.arrivals=next;
+      persistFree();renderFreeList();renderFreeSummary();
+    } else {
+      setDayData(currentProfile,currentDay,{arrivals:next});
+      renderSelectionResume();renderSelectionList();
+      if ($id('tab-bilan').classList.contains('active')) renderBilan();
+    }
+    renderSupplyEditor(id,simulation);
   };
 }
-function openBank(){if(!currentProfile)return;renderBank();$id('bankDialog').showModal();}
-function renderBank(){
-  const o=readObservedDay(),inv=inventoryOf(o), stockKnown=Array.isArray(o?.bank)||Boolean(o?.inventory);
-  const day=getDayData(currentProfile,currentDay);
-  const keys=[...new Set([...Object.keys(inv.good),...Object.keys(inv.broken)])].sort((a,b)=>TRAVAUX.label(a).localeCompare(TRAVAUX.label(b),'fr'));
-  $id('bankBody').innerHTML='<p>'+esc(getProfile(currentProfile).name)+' · J'+currentDay+' · '+(stockKnown?'Dernier inventaire relevé':o?.stock?'Ancien relevé partiel':'Inventaire non renseigné')+'</p>'+
-    '<details class="fold" open><summary>Apports de matériaux attendus</summary><div id="citySupply"></div></details>'+
-    (keys.length?table(['Objet','Utilisable','Cassé'],keys.map(k=>[iconLabel(k),fmt(inv.good[k]||0),fmt(inv.broken[k]||0)])):'<p>'+ (stockKnown?'La banque est vide.':'Actualise MyHordes pour relever la banque.')+'</p>')+
-    copyBlock('bbBank',rp('Banque · J'+currentDay,['Disponibles · '+bagText(inv.good),'Cassés · '+bagText(inv.broken),'Encore attendus · '+bagText(day.arrivals)]));
+function openSupply() {
+  if (!currentProfile) return;
   renderSupplyEditor('citySupply',false);
+  $id('supplyDialog').showModal();
 }
+function openBank() {
+  if (!currentProfile) return;
+  const observed=readObservedDay(), inv=inventoryOf(observed);
+  const stockKnown=Array.isArray(observed?.bank)||Boolean(observed?.inventory);
+  const keys=[...new Set([...Object.keys(inv.good),...Object.keys(inv.broken)])].sort((a,b)=>TRAVAUX.label(a).localeCompare(TRAVAUX.label(b),'fr'));
+  $id('bankBody').innerHTML='<p>'+esc(getProfile(currentProfile).name)+' · J'+currentDay+' · '+(stockKnown?'Dernier inventaire relevé':observed?.stock?'Ancien relevé partiel':'Inventaire non renseigné')+'</p>'+
+    (keys.length ? table(['Objet','Utilisable','Cassé'],keys.map(k=>[iconLabel(k),fmt(inv.good[k]||0),fmt(inv.broken[k]||0)])) :
+      '<p>'+(stockKnown?'La banque est vide.':'Actualise MyHordes pour relever la banque.')+'</p>');
+  $id('bankDialog').showModal();
+}
+
 function capturePlan(source) {
   const city=source==='ville', projects=city?selectionBudget().projects.filter(p=>!p.reason):freeProjects();
   if (!projects.length) return;
