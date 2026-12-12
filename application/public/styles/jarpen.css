@@ -423,6 +423,8 @@ img.table-mark { flex: none; width: 24px; height: 24px; image-rendering: pixelat
 .site-footer strong { color: #fff0d6; }
 .site-footer p { max-width: 88ch; margin-top: .35rem; }
 .site-footer a { color: #ffd298; text-underline-offset: .15em; }
+.site-footer .site-version { font-size: .78rem; }
+.forecast-summary .btn-primary { margin: 0 0 .875rem; }
 .catalog-row { grid-template-columns: auto 24px minmax(0,1fr); min-height: 47px; }
 .catalog-sprite { width: 24px; height: 24px; background: url('../images/chantiers.png') 0 0 / 384px 216px no-repeat; image-rendering: pixelated; align-self: center; }
 .catalog-sprite-missing { background: none; }
@@ -451,7 +453,8 @@ html[data-layout="mobile"] .nav-btn { padding: .28rem .12rem; min-height: 46px; 
 html[data-layout="mobile"] .nav-btn.active { color: #652d1f; background: #e7c49c; }
 html[data-layout="mobile"] .content { width: min(calc(100% - 22px), 790px); padding-block: .85rem 1.35rem; }
 html[data-layout="mobile"] .two-col { grid-template-columns: minmax(0,1fr); gap: 0; }
-html[data-layout="mobile"] .selection-summary-column { grid-row: 1; }
+html[data-layout="mobile"] .selection-summary-column,
+html[data-layout="mobile"] .forecast-summary { grid-row: 1; }
 html[data-layout="mobile"] .city-summary { grid-template-columns: repeat(2, minmax(0,1fr)); }
 html[data-layout="mobile"] .field input, html[data-layout="mobile"] .field select, html[data-layout="mobile"] .chantier-sel {
   min-height: 42px; font-size: 16px;
