@@ -66,33 +66,71 @@ test('construction rounds the workshop discount before deducting the current pro
   }
 });
 
-test('closed gate attack differential and defense adjustment round as in the game', () => {
+const defensePlan = {
+  max:200,min:160,margin:.5,redSouls:0,purify:0,currentPurifierLevel:0,purifierLevel:0,allowance:0,
+  base:10,buildings:70,items:12,guards:5,houses:22,other:0,souls:1,voteGain:0,reactorLoss:0,
+  scale:1,beforeVoteScale:1
+};
+
+test('pre-attack raw target follows the game rounding and current AD', () => {
   for (const scale of [1,1.10,1.11,1.12,1.13]) {
-    const input = {max:200,min:160,margin:.5,redSouls:0,purifierLevel:0,
-      base:10,buildings:70,items:12,guards:5,houses:22,other:0,souls:1,reactorLoss:0,scale,open:false};
+    const input = {...defensePlan,scale,beforeVoteScale:scale};
     const result = MH.forecast(input);
-    assert.equal(result.attack,180);
-    assert.equal(result.defense,Math.floor((120 * Math.round(scale*100) + 50) / 100));
-    assert.equal(result.overflow,180-result.defense);
-    assert.equal(MH.forecast({...input,other:result.required}).overflow,0);
-    assert.equal(MH.forecast({...input,other:result.required-1}).overflow,1);
+    assert.equal(result.net,180);
+    assert.equal(result.displayedTarget,180);
+    assert.equal(MH.forecast({...input,other:result.required}).required,0);
+    assert.equal(MH.forecast({...input,other:result.required-1}).required,1);
   }
   assert.equal(MH.houseContribution(33,false),13);
   assert.equal(MH.houseContribution(33,true),26);
 });
 
-test('red souls apply a fresh capped bonus with the current SPA level', () => {
-  for (const [souls, level, factor] of [[0,0,1],[1,1,1.04],[3,1,1.12],[8,1,1.2],[3,2,1.06],[10,2,1.2],[15,3,1.2]]) {
-    assert.equal(MH.redSoulFactor(souls, level), factor);
+test('apply purifications to a reading that already includes all assumed red souls', () => {
+  for (const [souls, level, factor] of [[0,0,100],[1,1,104],[3,1,112],[8,1,120],[3,2,106],[10,2,120],[15,3,120]]) {
+    assert.equal(MH.redSoulPercent(souls, level), factor);
   }
-  const input = {max:200,min:160,margin:.5,redSouls:2,purifierLevel:0,
-    base:10,buildings:70,items:12,guards:5,houses:22,other:0,souls:1,reactorLoss:0,scale:1,open:false};
-  assert.equal(MH.forecast(input).attack,194);
-  const imported = {...input,max:216,min:173,maxFactor:1.08,minFactor:1.08,margin:0};
-  assert.equal(MH.forecast(imported).attack,216);
-  assert.equal(MH.forecast({...imported,redSouls:4}).attack,232);
-  assert.equal(MH.forecast({...imported,redSouls:4,purifierLevel:2}).attack,216);
-  assert.equal(MH.forecast({...imported,redSouls:0}).attack,200);
+  const estimate = {...defensePlan,max:216,min:undefined,redSouls:2};
+  assert.equal(MH.forecast(estimate).attack,216);
+  assert.equal(MH.forecast({...estimate,purify:1}).attack,208);
+  const allPurified = MH.forecast({...estimate,purify:12});
+  assert.equal(allPurified.attack,200);
+  assert.equal(allPurified.purified,2);
+  assert.equal(allPurified.remainingSouls,0);
+  assert.equal(MH.forecast({...estimate,max:240,redSouls:8,purify:2}).attack,240);
+  assert.equal(MH.forecast({...estimate,max:126,redSouls:3,purify:3}).attack,113);
+  assert.equal(MH.forecast({...estimate,purifierLevel:2}).attack,208);
+  assert.equal(MH.forecast({...estimate,max:200,min:160,margin:.5}).attack,180);
+});
+
+test('subtract one chosen allowance and floor the number of zombies to defend at zero', () => {
+  const withMinimum = MH.forecast({...defensePlan,allowance:30});
+  assert.equal(withMinimum.net,150);
+  assert.equal(withMinimum.required,30);
+  const withOverflow = MH.forecast({...defensePlan,allowance:200});
+  assert.equal(withOverflow.net,0);
+  assert.equal(withOverflow.allowance,180);
+  assert.equal(withOverflow.required,0);
+  assert.equal(withOverflow.displayedTarget,0);
+});
+
+test('the displayed target uses pre-vote AD and removes projected vote gains', () => {
+  const estimate = {...defensePlan,max:200,min:undefined,beforeVoteScale:1.10,scale:1.11};
+  const ad = MH.forecast(estimate);
+  assert.equal(ad.required,60);
+  assert.equal(ad.displayedTarget,198);
+  const defenseVote = MH.forecast({...estimate,scale:1.10,voteGain:25});
+  assert.equal(defenseVote.required,37);
+  assert.equal(defenseVote.displayedTarget,173);
+  const alreadyEnough = MH.forecast({...estimate,other:100});
+  assert.equal(alreadyEnough.required,0);
+  assert.equal(alreadyEnough.displayedTarget,198);
+  const reactorLoss = MH.forecast({...defensePlan,max:200,min:undefined,reactorLoss:140});
+  assert.equal(reactorLoss.required,220);
+  assert.equal(reactorLoss.displayedTarget,340);
+  const ruined = MH.forecast({...estimate,devastated:true});
+  assert.equal(ruined.net,200);
+  assert.equal(ruined.required,null);
+  assert.equal(ruined.displayedTarget,null);
 });
 
 test('read the actual JSON wall contribution, detect the XML wall and preserve the soul breakdown', () => {

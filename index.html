@@ -366,17 +366,20 @@
             <div class="section-box">
               <div class="section-box-title">Attaque</div>
               <div class="inline2">
-                <div class="field"><label for="estimMin">Estimation basse</label><input type="number" id="estimMin" min="0" placeholder="Non renseignée" oninput="saveDay(this.id)"></div>
-                <div class="field"><label for="estim">Estimation haute</label><input type="number" id="estim" min="0" value="0" oninput="saveDay(this.id)"></div>
+                <div class="field"><label for="estimMin">Estimation basse</label><input type="number" id="estimMin" min="0" placeholder="Non renseignée" oninput="saveDay()"></div>
+                <div class="field"><label for="estim">Estimation haute</label><input type="number" id="estim" min="0" value="0" oninput="saveDay()"></div>
               </div>
-              <p class="field-hint" id="attackSource"></p>
+              <p class="field-hint">Les bornes de la tour de guet incluent déjà les âmes rouges présentes ou supposées.</p>
               <div class="inline2">
                 <div class="field"><label for="risque">Marge retranchée de la fourchette (%)</label><input type="number" id="risque" min="0" max="100" value="0" oninput="saveDay()"></div>
                 <div class="field"><label for="defHab">Défense individuelle minimale</label><input type="number" id="defHab" min="0" value="0" oninput="saveDay()"></div>
               </div>
+              <label class="checkbox-row"><input type="checkbox" id="utiliserDebordement" onchange="toggleOverflowFields();saveDay()"> Utiliser le débordement</label>
+              <div class="field" id="overflowScenario" hidden><label for="debordementChoisi">Débordement accepté (zombies)</label><input type="number" id="debordementChoisi" min="0" step="1" value="0" oninput="saveDay()"></div>
               <div class="field"><label for="amesRouges">Âmes rouges certaines</label><input type="number" id="amesRouges" min="0" step="1" value="0" oninput="saveDay()"></div>
               <label class="checkbox-row"><input type="checkbox" id="inclureAmesPotentielles" onchange="toggleSoulFields();saveDay()"> Prendre en compte les âmes potentielles</label>
               <div class="field" id="soulsScenario" hidden><label for="amesPotentielles">Âmes potentiellement rouges</label><input type="number" id="amesPotentielles" min="0" step="1" value="0" oninput="saveDay()"></div>
+              <div class="field"><label for="amesAPurifier">Âmes prévues pour la purification aujourd’hui</label><input type="number" id="amesAPurifier" min="0" step="1" value="0" oninput="saveDay()"></div>
               <p class="field-hint">Chaque âme rouge augmente l’attaque de 4 %, ou de 2 % avec la SPA niveau 2 ou plus. Le maximum est de 20 %. Une âme purifiée perd son effet sur l’attaque.</p>
             </div>
 
@@ -444,19 +447,12 @@
             <div class="card-title">Résultats</div>
             <div class="empty-state" id="emptyState">Lance le calcul pour voir les résultats.</div>
             <div id="resultContent" class="hidden">
-              <div class="result-grid">
-                <div class="rblock"><div class="rlabel">Attaque retenue</div><div class="rvalue" id="resAttaque">—</div></div>
-                <div class="rblock"><div class="rlabel">Défense de ville prévue</div><div class="rvalue" id="resDefVille">—</div></div>
-                <div class="rblock">
-                  <div class="rlabel">Débordement prévu</div>
-                  <div class="rvalue" id="resManque">—</div>
-                  <div class="status-label" id="resManqueLabel"></div>
-                </div>
-                <div class="rblock">
-                  <div class="rlabel">Défense brute à ajouter</div>
-                  <div class="rvalue" id="resManqueSansAD">—</div>
-                </div>
+              <div class="result-grid" aria-live="polite">
+                <div class="rblock wide"><div class="rlabel">Zombies à défendre net</div><div class="rvalue big" id="resZombiesNet">—</div></div>
+                <div class="rblock"><div class="rlabel">Défense brute à faire (hors AD)</div><div class="rvalue" id="resDefenseBrute">—</div></div>
+                <div class="rblock"><div class="rlabel">Défense à afficher avant le vote et l’attaque</div><div class="rvalue" id="resDefenseAvantVote">—</div></div>
               </div>
+              <p class="field-hint" id="defenseScenarioNote" hidden></p>
               <details class="fold"><summary>Message pour le forum</summary>
                 <div class="text-out" id="texteOutput"></div>
                 <button class="btn-copy" onclick="copierTexte('texteOutput',this)">Copier le BBCode</button>
@@ -1003,21 +999,9 @@ function renderRecap(){
 const DEFENSE_DEFAULTS = {
   estim: 0, estimMin: '', risque: 0, defHab: 0, defChantiers: '',
   nbOD: 0, nbODPrevus: 0, nbGardiens: 0, defAmes: '', nbRenforts: 0,
-  amesRouges: 0, amesPotentielles: 0, reacteurActif: '0', reacteurPerte: 150
+  amesRouges: 0, amesPotentielles: 0, amesAPurifier: 0, debordementChoisi: 0,
+  reacteurActif: '0', reacteurPerte: 150
 };
-
-function importedBound(prevision, observed, id) {
-  const apiValue = id === 'estim' ? observed?.max : observed?.min;
-  return prevision[id + 'Importee'] ?? (apiValue !== undefined &&
-    MH.number(prevision[id] ?? apiValue) === apiValue && prevision.estimAvecAmes !== false);
-}
-
-function showAttackSource(p, observed) {
-  const imported = ['estim','estimMin'].some(id => importedBound(p, observed, id));
-  document.getElementById('attackSource').textContent = imported
-    ? 'Pour une borne importée, le calcul suppose que les âmes certaines saisies correspondent à celles déjà comptées dans le relevé.'
-    : 'Saisis les bornes en nombre de zombies, hors bonus des âmes rouges.';
-}
 
 function loadPrevisionFields(){
   const p = getDayData(currentProfile, currentDay).prevision || {};
@@ -1035,7 +1019,8 @@ function loadPrevisionFields(){
   document.getElementById('maisonsApi').checked = observed?.houses !== undefined && p.maisonsApi !== false;
   document.getElementById('inclureAmesPotentielles').checked = Boolean(p.inclureAmesPotentielles);
   toggleSoulFields();
-  showAttackSource(p, observed);
+  document.getElementById('utiliserDebordement').checked = Boolean(p.utiliserDebordement);
+  toggleOverflowFields();
   toggleReacteur();
   loadMaisonsFields(p.maisons);
   document.getElementById('emptyState').style.display = '';
@@ -1046,6 +1031,12 @@ function toggleSoulFields(){
   document.getElementById('soulsScenario').hidden = !document.getElementById('inclureAmesPotentielles').checked;
 }
 
+function toggleOverflowFields() {
+  const enabled = document.getElementById('utiliserDebordement').checked;
+  document.getElementById('overflowScenario').hidden = !enabled;
+  document.getElementById('defHab').disabled = enabled;
+}
+
 function toggleReacteur(){
   document.getElementById('reacteurField').classList.toggle('hidden', document.getElementById('reacteurActif').value === '0');
 }
@@ -1053,21 +1044,19 @@ function toggleReacteur(){
 function saveDay(changed){
   if (!currentProfile) return;
   const previous = getDayData(currentProfile, currentDay).prevision || {};
-  const observed = readObservedDay();
   const p = {};
   for (const [id, fallback] of Object.entries(DEFENSE_DEFAULTS)) {
     const value = document.getElementById(id).value;
     p[id] = typeof fallback === 'string' ? value : Math.max(0, Number(value) || 0);
   }
-  for (const id of ['estim','estimMin']) p[id + 'Importee'] = changed !== id && importedBound(previous, observed, id);
   p.murailleConstruite = document.getElementById('murailleConstruite').checked;
   p.murailleModifiee = changed === 'murailleConstruite' || Boolean(previous.murailleModifiee);
   p.amesPurifieesModifiees = changed === 'defAmes' ? p.defAmes !== '' : Boolean(previous.amesPurifieesModifiees);
   p.inclureAmesPotentielles = document.getElementById('inclureAmesPotentielles').checked;
+  p.utiliserDebordement = document.getElementById('utiliserDebordement').checked;
   p.maisons = getMaisonsData();
   p.maisonsApi = document.getElementById('maisonsApi').checked;
   setDayData(currentProfile, currentDay, { prevision: p });
-  showAttackSource(p, observed);
 }
 
 function calculer(){
@@ -1093,13 +1082,16 @@ function calculer(){
   const observedFdd = observed?.levels?.fdd ?? 0;
   const observedAd = observed?.levels?.ad ?? 0;
   const observedItemFactor = observed?.itemFactor ?? MH.itemScale(observedFdd);
-  const fddLevel = nextLevel('fdd', 4);
-  const fdd = fddLevel === observedFdd ? observedItemFactor : MH.itemScale(fddLevel);
+  const itemFactor = level => level === observedFdd ? observedItemFactor : MH.itemScale(level);
+  const items = Math.floor((bank + moreItems) * itemFactor(ch.fdd ?? 0));
+  const votedItemFactor = itemFactor(nextLevel('fdd', 4));
+  const votedItems = Math.floor((bank + moreItems) * votedItemFactor);
   const plannedHousing = ameliorations.reduce((gain, row) => gain + calcAmelStats(row).gainBrut, namedPlanForecast().gain);
   const houses = updateMaisonsTotal() + upgradeContribution(plannedHousing);
   const observedScale = observed?.overallScale ?? MH.scale(observedAd);
-  const adLevel = nextLevel('ad', 4);
-  const scale = adLevel === observedAd ? observedScale : MH.scale(adLevel);
+  const defenseFactor = level => level === observedAd ? observedScale : MH.scale(level);
+  const beforeVoteScale = defenseFactor(ch.ad ?? 0);
+  const scale = defenseFactor(nextLevel('ad', 4));
   const observedBase = observed?.base ?? 10;
   const wall = MH.wallReading(observed);
   const soulDefense = field('defAmes');
@@ -1117,56 +1109,54 @@ function calculer(){
   const low = MH.number(document.getElementById('estimMin').value);
   const certainSouls = Math.floor(field('amesRouges'));
   const potentialSouls = document.getElementById('inclureAmesPotentielles').checked ? Math.floor(field('amesPotentielles')) : 0;
-  const prevision = dd.prevision || {};
-  const observedLevel = Math.max(0, (observed?.levels?.spa ?? ch.spa ?? 0) - 1);
-  const observedSoulFactor = MH.redSoulFactor(certainSouls, observedLevel);
+  const useOverflow = document.getElementById('utiliserDebordement').checked;
   const plan = {
     max, min: low, margin: field('risque') / 100, redSouls: certainSouls + potentialSouls,
-    maxFactor: importedBound(prevision, observed, 'estim') ? observedSoulFactor : 1,
-    minFactor: importedBound(prevision, observed, 'estimMin') ? observedSoulFactor : 1,
-    purifierLevel: nextLevel('spa', 4) - 1, base: observedBase,
-    buildings: baseBuildings + nominalGain, items: Math.floor((bank + moreItems) * fdd), guards: guard,
-    houses, other: remaining,
-    souls: soulDefense, reactorLoss: document.getElementById('reacteurActif').value === '1' ? field('reacteurPerte') : 0,
-    scale, open: false, devastated: observed?.devastated
+    purify: field('amesAPurifier'), currentPurifierLevel: (ch.spa ?? 0) - 1,
+    purifierLevel: nextLevel('spa', 4) - 1,
+    allowance: field(useOverflow ? 'debordementChoisi' : 'defHab'),
+    base: observedBase, buildings: baseBuildings, items, guards: guard, houses, other: remaining,
+    souls: soulDefense, voteGain: nominalGain + votedItems - items,
+    reactorLoss: document.getElementById('reacteurActif').value === '1' ? field('reacteurPerte') : 0,
+    beforeVoteScale, scale, devastated: observed?.devastated
   };
   const result = MH.forecast(plan);
-  document.getElementById('resAttaque').textContent = result.attack + ' zombies';
-  showDefenseValue(document.getElementById('resDefVille'), result.defense);
-  const el = document.getElementById('resManque');
-  el.textContent = result.overflow + ' zombies';
-  el.className = 'rvalue ' + (result.overflow > 0 ? 'danger' : 'ok');
-  const lbl = document.getElementById('resManqueLabel');
-  lbl.textContent = plan.devastated ? 'Ville dévastée' :
-    result.overflow > 0 ? 'Zombies qui entrent d’après cette prévision' : 'La défense couvre cette estimation';
-  lbl.className = 'status-label ' + (result.overflow > 0 ? 'danger' : 'ok');
-  showDefenseValue(document.getElementById('resManqueSansAD'), result.required);
+  document.getElementById('resZombiesNet').textContent = result.net + ' zombies';
+  showDefenseValue(document.getElementById('resDefenseBrute'), result.required);
+  showDefenseValue(document.getElementById('resDefenseAvantVote'), result.displayedTarget);
+
   const warnings = [];
-  if (knownConditionalVote && nominalGain > 0) warnings.push('Gain de vote nominal : vérifier l’eau ou les pamplemousses explosifs.');
-  if (observed?.total !== undefined) warnings.push('Défense relevée avant l’attaque. Les conditions peuvent encore évoluer.');
-  if (plan.maxFactor > 1 || plan.minFactor > 1) warnings.push('Pour les bornes importées, le calcul suppose que les âmes certaines sont déjà comptées dans le relevé.');
+  if (knownConditionalVote && nominalGain > 0) warnings.push('Gain de vote nominal. Vérifie l’eau ou les pamplemousses explosifs.');
   if (plan.reactorLoss > 0) warnings.push('Perte du réacteur simulée, selon la valeur saisie.');
-  const personal = field('defHab');
+  if (plan.devastated) warnings.push('La ville est dévastée. La défense de la ville ne couvre plus l’attaque.');
+  const resultNote = document.getElementById('defenseScenarioNote');
+  resultNote.hidden = warnings.length === 0;
+  resultNote.textContent = warnings.join(' ');
+
+  const allowanceLabel = useOverflow ? 'Débordement accepté' : 'Marge de défense individuelle';
   const lines = [
     '[rp=Attaque :zombie:]',
     `Estimation : ${low === undefined ? '—' : low} à ${max} :zombie:`,
-    `Âmes rouges retenues : ${plan.redSouls} (${certainSouls} certaines, ${potentialSouls} potentielles) · bonus ${Math.round((MH.redSoulFactor(plan.redSouls, plan.purifierLevel) - 1) * 100)} %`,
-    `Attaque retenue : ${result.attack} :zombie:`,
-    `Débordement prévu : ${result.overflow} :zombie:`,
-    ...(personal > 0 ? [`Défense individuelle minimale : ${personal} :def:`] : []),
+    `Âmes rouges prises en compte : ${plan.redSouls} · purifications prévues : ${result.purified} · restantes : ${result.remainingSouls}`,
+    `Attaque après correction : ${result.attack} :zombie:`,
+    `${allowanceLabel} : ${result.allowance} :zombie:`,
+    `Zombies à défendre net : ${result.net} :zombie:`,
     '[/rp]', '[rp=Ville :build:]',
     `Base : ${plan.base} :def: · chantiers : ${plan.buildings} :def: · habitations : ${houses} :def: · gardiens : ${guard} :def:`,
-    `OD : ${bank} en banque + ${moreItems} prévus, × ${fdd} = ${plan.items} :def:`,
+    `OD : ${bank} en banque + ${moreItems} prévus, × ${votedItemFactor} après vote = ${votedItems} :def:`,
     `Âmes purifiées : ${plan.souls} :def: · autres contributions estimées : ${plan.other} :def:`,
-    `Défense prévue : ${result.defense} :def: (facteur AD × ${scale})`,
-    ...(result.required === null ? [] : [`Défense brute à ajouter, avant AD : ${result.required} :def:`]),
+    ...(result.required === null ? [] : [
+      `Défense brute à faire (hors AD) : ${result.required} :def:`,
+      `Défense à afficher avant le vote et l’attaque : ${result.displayedTarget} :def:`
+    ]),
     ...warnings, '[/rp]'
   ];
   document.getElementById('texteOutput').textContent = lines.join('\n');
   document.getElementById('emptyState').style.display = 'none';
   document.getElementById('resultContent').classList.remove('hidden');
   setDayData(currentProfile, currentDay, { resultats: {
-    attaque: result.attack, defMaisons: houses, defTotale: result.defense, manque: result.overflow
+    attaque: result.attack, defMaisons: houses, zombiesADefendre: result.net,
+    defenseBruteAAjouter: result.required, defenseAvantVote: result.displayedTarget
   }});
 }
 
@@ -1965,10 +1955,6 @@ function autoFillDay(previous, observed, priorDay) {
     defChantiers: observed.build === undefined ? undefined : Math.max(0, observed.build - wall.defense),
     nbOD: observed.items, nbGardiens: observed.guardians
   });
-  if (observed.max !== undefined) {
-    prevision.estimImportee = true;
-    prevision.estimMinImportee = observed.min !== undefined;
-  }
   if (wall.built !== undefined && !prevision.murailleModifiee) prevision.murailleConstruite = wall.built;
   if (!prevision.amesPurifieesModifiees) prevision.defAmes = observed.souls ?? '';
   const selection = setDefined({ ...previous.selection }, {
@@ -2341,7 +2327,9 @@ document.getElementById('namedAdd').addEventListener('click', () => {
 const fieldHelpText = {
   risque: '% de l’attaque de zombie que vous estimez peu probable d’arriver. À vos risques et périls.',
   inclureAmesPotentielles: 'Âmes potentielles = âmes dont on n’a pas encore vérifié la couleur mais qui ont passé plus d’une nuit dehors.',
-  defHab: 'Défense totale affichée de la maison la plus faiblement défendue de la ville.',
+  defHab: 'Défense totale affichée de la maison la plus faiblement défendue. Elle est retranchée du nombre de zombies quand le débordement est désactivé.',
+  debordementChoisi: 'Saisis le débordement calculé en dehors de Järpen. Ce nombre remplace la défense individuelle minimale.',
+  amesAPurifier: 'Parmi les âmes rouges comptées ci-dessus, indique combien devraient être purifiées avant l’attaque.',
   defChantiers: 'Défense actuelle des autres chantiers, bonus acquis inclus. La Muraille est comptée via sa case. Vide, le champ reprend les chantiers défensifs suivis.',
   nbOD: 'Quantité d’OD déjà en banque avant les retours d’expéditions.',
   nbODPrevus: 'Quantité d’OD estimée ramenée d’expéditions aujourd’hui.',

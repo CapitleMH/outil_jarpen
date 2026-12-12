@@ -137,9 +137,9 @@ const MH = (() => {
   const constructionPA = (total, already, workshop) => Math.max(0, Math.round(total * worksRatio(workshop)) - already);
   const houseContribution = (total, circular) => Math.floor(total * (circular ? .8 : .4));
 
-  function redSoulFactor(count, purifierLevel) {
+  function redSoulPercent(count, purifierLevel) {
     const multiplier = purifierLevel >= 2 ? 2 : 4;
-    return (100 + Math.min(20, multiplier * Math.max(0, Math.floor(number(count) ?? 0)))) / 100;
+    return 100 + Math.min(20, multiplier * Math.max(0, Math.floor(number(count) ?? 0)));
   }
 
   function unallocatedDefense(observed, totalFactor, itemFactor, estimatedSouls) {
@@ -153,17 +153,30 @@ const MH = (() => {
   }
 
   function forecast(p) {
-    const upper = p.max / (p.maxFactor ?? 1);
-    const lower = p.min == null ? upper : Math.min(upper, p.min / (p.minFactor ?? 1));
+    const upper = p.max;
+    const lower = p.min == null ? upper : Math.min(upper, p.min);
     const target = upper - (upper - lower) * Math.max(0, Math.min(1, p.margin));
-    const attack = Math.round(target * redSoulFactor(p.redSouls, p.purifierLevel));
-    const raw = Math.max(0, p.base + p.buildings + p.items + p.guards + p.houses + p.other + p.souls - p.reactorLoss);
-    const scalePercent = Math.round(p.scale * 100);
-    const defense = p.devastated ? 0 : Math.round(raw * scalePercent / 100);
-    const overflow = p.open ? attack : Math.max(0, attack - defense);
-    const required = Math.max(0, Math.ceil((attack * 100 - 50 - raw * scalePercent) / scalePercent));
-    return { attack, raw, defense, overflow, required: p.open || p.devastated ? null : required };
+    const purified = Math.min(p.redSouls, Math.max(0, Math.floor(p.purify)));
+    const remainingSouls = p.redSouls - purified;
+    const initialPercent = redSoulPercent(p.redSouls, p.currentPurifierLevel);
+    const finalPercent = redSoulPercent(remainingSouls, p.purifierLevel);
+    const attack = Math.round(target * finalPercent / initialPercent);
+    const allowance = Math.min(attack, Math.max(0, Math.floor(p.allowance)));
+    const net = attack - allowance;
+
+    if (p.devastated) return {attack, net, allowance, purified, remainingSouls, required:null, displayedTarget:null};
+    if (net === 0) return {attack, net, allowance, purified, remainingSouls, required:0, displayedTarget:0};
+
+    const rawBeforeVote = p.base + p.buildings + p.items + p.guards + p.houses + p.other + p.souls;
+    const rawAtAttack = rawBeforeVote + p.voteGain - p.reactorLoss;
+    const attackScale = Math.round(p.scale * 100);
+    const beforeVoteScale = Math.round(p.beforeVoteScale * 100);
+    // Invert MyHordes' rounding, keeping the planned vote and losses out of the displayed target.
+    const extraRaw = Math.ceil((net * 100 - 50 - rawAtAttack * attackScale) / attackScale);
+    const required = Math.max(0, extraRaw);
+    const displayedTarget = Math.round(Math.max(0, rawBeforeVote + extraRaw) * beforeVoteScale / 100);
+    return { attack, net, allowance, purified, remainingSouls, required, displayedTarget };
   }
 
-  return { read, name, icon, number, flag, scale, itemScale, constructionPA, houseContribution, wallDefense, wallReading, redSoulFactor, unallocatedDefense, forecast };
+  return { read, name, icon, number, flag, scale, itemScale, constructionPA, houseContribution, wallDefense, wallReading, redSoulPercent, unallocatedDefense, forecast };
 })();
