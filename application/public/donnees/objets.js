@@ -1,4 +1,4 @@
-// Référence Zen Hordes (MIT). Sprites MyHordes, crédits dans le pied de page.
+// Référence Zen Hordes (MIT, voir ../../licences/LICENSE-zen-hordes.txt). Sprites MyHordes, crédits dans le pied de page.
 const OBJETS_MH = [
 ["water",1,"Ration d'eau",0,"water"],
 ["pile",2,"Pile",1,"pile"],

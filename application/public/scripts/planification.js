@@ -329,7 +329,7 @@ function renderBilan() {
       <p class="field-hint">${left.length} chantier(s) restant(s) sur ${projects.length} · ${days} jour(s), aujourd’hui inclus. Enregistre une liste dans Sélection libre pour créer un objectif personnalisé. Les moyennes constatées portent sur les jours renseignés, pour toute la ville.</p>
       ${!Array.isArray(observed?.builtIds)?'<details class="fold"><summary>Renseigner les chantiers terminés</summary><p class="field-hint">À utiliser pour un profil manuel ou un jour sans relevé de construction.</p><div id="manualBuiltList"></div></details>':''}
     </section>
-    <section class="card"><h2 class="card-title"><img src="./pa.gif" alt="" width="17" height="17"> PA</h2>
+    <section class="card"><h2 class="card-title"><img src="./images/pa.gif" alt="" width="17" height="17"> PA</h2>
       ${balanceMetrics(paRows)}
       <p class="field-hint">${pa.days} jour(s) de dépenses saisis. Progression publiée sur les chantiers en cours du périmètre · ${fmt(invested)} points de chantier. Total estimé au tarif de construction connu, atelier futur calculé avec le stock et les outils du jour. Le flux XML avec userkey ne donne pas les PA déjà investis sur les chantiers inachevés.</p>
       ${copyBlock('bbBilanPA',rp('Bilan PA :pa:',[title,...summary(paRows),'Jours renseignés · '+pa.days,'Progression publiée des chantiers en cours · '+fmt(invested)]))}

@@ -1,21 +1,36 @@
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { extname } from 'node:path';
 
-const pages = new Map(await Promise.all([
-  ['/', 'index.html', 'text/html; charset=utf-8'],
-  ['/jarpen.css', 'jarpen.css', 'text/css; charset=utf-8'],
-  ['/myhordes.js', 'myhordes.js', 'text/javascript; charset=utf-8'],
-  ...['objets','travaux','planification'].map(name => [`/${name}.js`, `${name}.js`, 'text/javascript; charset=utf-8']),
-  ['/objets.png', 'objets.png', 'image/png'],
-  ['/maisons.js', 'maisons.js', 'text/javascript; charset=utf-8'],
-  ['/catalogue.js', 'catalogue.js', 'text/javascript; charset=utf-8'],
-  ['/sainte-table.gif', 'sainte-table.gif', 'image/gif'],
-  ['/pa.gif', 'pa.gif', 'image/gif'],
-  ['/def.gif', 'def.gif', 'image/gif'],
-  ['/chantiers.png', 'chantiers.png', 'image/png'],
-  ['/saintetable.webp', 'saintetable.webp', 'image/webp']
-].map(async ([route, file, type]) => [route, { type, body: await readFile(new URL(file, import.meta.url)) }])));
+const mimeTypes = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.gif': 'image/gif',
+  '.png': 'image/png',
+  '.webp': 'image/webp'
+};
+const publicFiles = [
+  'index.html', 'styles/jarpen.css',
+  'scripts/application.js', 'scripts/myhordes.js', 'scripts/maisons.js', 'scripts/travaux.js', 'scripts/planification.js',
+  'donnees/catalogue.js', 'donnees/objets.js',
+  'images/sainte-table.gif', 'images/pa.gif', 'images/def.gif',
+  'images/chantiers.png', 'images/objets.png', 'images/saintetable.webp'
+];
+const publicRoot = new URL('./public/', import.meta.url);
+const pages = new Map(await Promise.all(publicFiles.map(async file => {
+  const body = await readFile(new URL(file, publicRoot));
+  const etag = '"' + createHash('sha256').update(body).digest('base64url') + '"';
+  return ['/' + file, { body, headers: {
+    'Content-Type': mimeTypes[extname(file)],
+    'Cache-Control': 'no-cache',
+    ETag: etag
+  }}];
+})));
+pages.set('/', pages.get('/index.html'));
+
 const port = Number(process.env.PORT ?? 8787);
 const origin = new URL(process.env.JARPEN_ORIGIN ?? `http://127.0.0.1:${port}`).origin;
 const bindAddress = process.env.JARPEN_HOST ?? '127.0.0.1';
@@ -50,10 +65,14 @@ function json(response, status, data, setCookie) {
 }
 
 createServer(async (request, response) => {
-  const page = request.method === 'GET' ? pages.get(request.url.split('?')[0]) : undefined;
+  const page = ['GET', 'HEAD'].includes(request.method) ? pages.get(request.url.split('?')[0]) : undefined;
   if (page) {
-    response.writeHead(200, { 'Content-Type': page.type, 'Cache-Control': 'no-store' });
-    response.end(page.body);
+    const cached = request.headers['if-none-match']?.split(',').some(tag => {
+      const validator = tag.trim().replace(/^W\//, '');
+      return validator === '*' || validator === page.headers.ETag;
+    });
+    response.writeHead(cached ? 304 : 200, page.headers);
+    response.end(cached || request.method === 'HEAD' ? undefined : page.body);
     return;
   }
   if (request.method === 'GET' && request.url === '/api/myhordes/session') {

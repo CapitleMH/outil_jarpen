@@ -4,8 +4,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { test } = require('node:test');
 
-const source = ['myhordes.js', 'objets.js', 'travaux.js'].map(file =>
-  fs.readFileSync(path.join(__dirname, '..', file), 'utf8')).join('\n');
+const source = ['scripts/myhordes.js', 'donnees/objets.js', 'scripts/travaux.js'].map(file =>
+  fs.readFileSync(path.join(__dirname, '..', 'public', file), 'utf8')).join('\n');
 const { MH, TRAVAUX } = vm.runInThisContext(source + '\n;({ MH, TRAVAUX })');
 
 test('reserve the recipe as a whole before using the surplus for transformations', () => {
